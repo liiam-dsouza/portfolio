@@ -213,3 +213,101 @@ html[data-effects='off'] *::after {
   animation: none !important;
   transition: none !important;
 }
+
+/* ---------- Long-form MDX (§3.4): Inter body, mono headings, 68ch measure ---------- */
+/* Custom MDX components opt out with .not-prose. */
+@layer components {
+  .prose {
+    font-family: var(--font-sans-family);
+    font-size: var(--text-prose);
+    line-height: 1.7;
+    max-width: 68ch;
+    color: var(--ink);
+  }
+  .prose > * + * {
+    margin-top: 1.25em;
+  }
+  .prose > :first-child,
+  .prose > section:first-child > h2 {
+    margin-top: 0;
+  }
+  .prose :is(h2, h3, h4):not(:where(.not-prose, .not-prose *)) {
+    font-family: var(--font-mono-family);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    scroll-margin-top: 5rem;
+  }
+  .prose h2:not(:where(.not-prose, .not-prose *)) {
+    font-size: 1.3em;
+    margin-top: 2.2em;
+    padding-bottom: 0.4em;
+    border-bottom: 2px solid var(--border-strong);
+  }
+  .prose h3:not(:where(.not-prose, .not-prose *)) {
+    font-size: 1.1em;
+    margin-top: 1.8em;
+  }
+  .prose a:not(:where(.not-prose, .not-prose *)) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+  .prose a:hover:not(:where(.not-prose, .not-prose *)) {
+    text-decoration-thickness: 2px;
+  }
+  .prose :is(ul, ol):not(:where(.not-prose, .not-prose *)) {
+    padding-left: 1.4em;
+  }
+  .prose ul:not(:where(.not-prose, .not-prose *)) {
+    list-style: square;
+  }
+  .prose ol:not(:where(.not-prose, .not-prose *)) {
+    list-style: decimal;
+  }
+  .prose li + li:not(:where(.not-prose, .not-prose *)) {
+    margin-top: 0.35em;
+  }
+  .prose li:not(:where(.not-prose, .not-prose *))::marker {
+    color: var(--accent);
+  }
+  .prose blockquote:not(:where(.not-prose, .not-prose *)) {
+    border-left: 3px solid var(--accent);
+    background: var(--surface-accent);
+    padding: 0.75em 1em;
+    font-style: italic;
+  }
+  .prose :not(pre) > code:not(:where(.not-prose, .not-prose *)) {
+    font-family: var(--font-mono-family);
+    font-size: 0.875em;
+    background: var(--surface);
+    border: 1px solid var(--border-subtle);
+    padding: 0.1em 0.35em;
+  }
+  .prose pre {
+    font-size: 0.85rem;
+    line-height: 1.65;
+  }
+  .prose hr:not(:where(.not-prose, .not-prose *)) {
+    border-top: 1px solid var(--border-subtle);
+  }
+  .prose img:not(:where(.not-prose, .not-prose *)) {
+    border: 2px solid var(--border-strong);
+  }
+  .prose table:not(:where(.not-prose, .not-prose *)) {
+    width: 100%;
+    font-family: var(--font-mono-family);
+    font-size: 0.85rem;
+    border: 2px solid var(--border-strong);
+  }
+  .prose :is(th, td):not(:where(.not-prose, .not-prose *)) {
+    border: 1px solid var(--border-subtle);
+    padding: 0.5em 0.75em;
+    text-align: left;
+  }
+  .prose th:not(:where(.not-prose, .not-prose *)) {
+    background: var(--ink);
+    color: var(--bg);
+    text-transform: uppercase;
+    font-size: 0.75rem;
+  }
+}

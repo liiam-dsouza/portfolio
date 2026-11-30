@@ -1,4 +1,4 @@
-import { Seo } from '@/components/Seo'
+import { Seo, personLd } from '@/components/Seo'
 import { Hero } from '@/components/home/Hero'
 import { TerminalStrip } from '@/components/home/TerminalStrip'
 import { SelectedProjects } from '@/components/home/SelectedProjects'
@@ -16,7 +16,7 @@ export function Home() {
   const hasColumns = posts.length + talks.length + workshops.length > 0
   return (
     <>
-      <Seo />
+      <Seo type="profile" jsonLd={personLd} />
       <Hero />
       <TerminalStrip />
       <SelectedProjects />

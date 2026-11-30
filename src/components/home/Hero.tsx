@@ -1,11 +1,9 @@
-import { about, site } from '@data'
+import { site } from '@data'
 import { LogoStacked } from '@/components/Logo'
 import { SocialIcon } from '@/components/SocialIcon'
 import { Badge } from '@/components/ui/badge'
 import { CtaRow } from './CtaRow'
-import avif from '@/assets/hero-placeholder.avif'
-import webp from '@/assets/hero-placeholder.webp'
-import png from '@/assets/hero-placeholder.png'
+import { Photo } from '@/components/cards/Photo'
 
 // Group socials that share a handle (LinkedIn + GitHub → /liiam-dsouza), like the brand composite.
 const handles = [...new Set(site.socials.map((s) => s.handle))].map((handle) => ({
@@ -14,7 +12,6 @@ const handles = [...new Set(site.socials.map((s) => s.handle))].map((handle) => 
 }))
 
 export function Hero() {
-  const photo = about.photo
   return (
     <section aria-labelledby="hero-name" className="mx-auto max-w-6xl px-4 pt-10 sm:px-6 lg:pt-16">
       <div className="grid items-center gap-10 lg:grid-cols-[1.25fr_1fr]">
@@ -54,29 +51,7 @@ export function Hero() {
           </div>
         </div>
 
-        {photo && (
-          <figure className="relative mx-auto w-fit lg:mr-0">
-            {/* TODO(Liam): replace placeholder (crop of the brand composite) with the transparent B&W cutout. */}
-            <picture>
-              <source srcSet={avif} type="image/avif" />
-              <source srcSet={webp} type="image/webp" />
-              <img
-                src={png}
-                alt={photo.alt}
-                width={660}
-                height={1030}
-                fetchPriority="high"
-                decoding="async"
-                className="block h-auto max-h-[26rem] w-auto max-w-full sm:max-h-[32rem] lg:max-h-[38rem] dark:border-2 dark:border-border-strong"
-              />
-            </picture>
-            {photo.placeholder && import.meta.env.DEV && (
-              <figcaption className="absolute top-2 left-2">
-                <Badge variant="sample">PHOTO_PLACEHOLDER // TODO(LIAM)</Badge>
-              </figcaption>
-            )}
-          </figure>
-        )}
+        <Photo priority className="max-h-[26rem] sm:max-h-[32rem] lg:max-h-[38rem]" />
       </div>
     </section>
   )

@@ -16,6 +16,7 @@ import nowRaw from './now'
 import terminalRaw from './terminal'
 import eggsRaw from './eggs'
 import bootRaw from './boot'
+import colophonRaw from './colophon'
 
 export * from './schema'
 
@@ -43,47 +44,69 @@ export const now = validate(s.nowSchema, nowRaw, 'data/now.ts')
 export const terminal = validate(s.terminalSchema, terminalRaw, 'data/terminal.ts')
 export const eggs = validate(s.eggsSchema, eggsRaw, 'data/eggs.ts')
 export const boot = validate(s.bootSchema, bootRaw, 'data/boot.ts')
+export const colophon = validate(s.colophonSchema, colophonRaw, 'data/colophon.ts')
 
 /* ---------- MDX collections (slug = filename) ---------- */
-type Entry<M> = M & { slug: string; file: string }
+// Metadata comes from a build-time index (scripts/mdx.ts); bodies load lazily per page.
+import contentIndex from 'virtual:content-index'
+import type { ComponentType } from 'react'
 
-function collection<T extends z.ZodType>(modules: Record<string, unknown>, schema: T): Entry<z.output<T>>[] {
-  return Object.entries(modules).map(([path, fm]) => {
-    const file = `data/${path.replace(/^\.\//, '')}`
-    const slug = path
-      .split('/')
-      .pop()!
-      .replace(/\.mdx$/, '')
-    return { ...(validate(schema, fm, file) as z.output<T> & object), slug, file }
-  })
+type Body = () => Promise<ComponentType<{ components?: Record<string, unknown> }>>
+type Entry<M> = M & {
+  slug: string
+  file: string
+  words: number
+  headings: { depth: 2 | 3; text: string; id: string }[]
+  body: Body
+}
+
+function collection<T extends z.ZodType>(
+  entries: (typeof contentIndex)[keyof typeof contentIndex],
+  bodies: Record<string, () => Promise<unknown>>,
+  schema: T,
+): Entry<z.output<T>>[] {
+  return entries.map(({ file, slug, frontmatter, words, headings }) => ({
+    ...(validate(schema, frontmatter, file) as z.output<T> & object),
+    slug,
+    file,
+    words,
+    headings,
+    body: bodies[`./${file.replace(/^data\//, '')}`] as Body,
+  }))
 }
 
 // import.meta.glob options must be inline literals (Vite reads them statically).
 export const projects = visible(
-  collection(import.meta.glob('./projects/*.mdx', { eager: true, import: 'frontmatter' }), s.projectSchema),
+  collection(
+    contentIndex.projects,
+    import.meta.glob('./projects/*.mdx', { import: 'default' }),
+    s.projectSchema,
+  ),
 ).sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || byDateDesc(a, b))
 
-const postWords = import.meta.glob<string>('./writing/*.mdx', {
-  eager: true,
-  query: '?raw',
-  import: 'default',
-})
 export const posts = visible(
-  collection(import.meta.glob('./writing/*.mdx', { eager: true, import: 'frontmatter' }), s.postSchema),
+  collection(contentIndex.writing, import.meta.glob('./writing/*.mdx', { import: 'default' }), s.postSchema),
 )
-  .map((p) => {
-    const words = (postWords[`./writing/${p.slug}.mdx`] ?? '').split(/\s+/).length
-    return { ...p, readingMinutes: Math.max(1, Math.round(words / 230)) }
-  })
+  .map((p) => ({ ...p, readingMinutes: Math.max(1, Math.round(p.words / 230)) }))
   .sort(byDateDesc)
 
 export const garden = visible(
-  collection(import.meta.glob('./garden/*.mdx', { eager: true, import: 'frontmatter' }), s.gardenSchema),
+  collection(contentIndex.garden, import.meta.glob('./garden/*.mdx', { import: 'default' }), s.gardenSchema),
 ).sort(byDateDesc)
+
+/** Optional long-form body for a workshop: data/workshops/<slug>.mdx */
+const workshopBodies = import.meta.glob('./workshops/*.mdx', { import: 'default' })
+export const workshopBody = (slug: string) => workshopBodies[`./workshops/${slug}.mdx`] as Body | undefined
 
 export const featuredProjects = (n = 3) => {
   const f = projects.filter((p) => p.featured)
   return (f.length ? f : projects).slice(0, n)
+}
+
+/** Previous/next neighbours in a list (by slug). */
+export function neighbours<T extends { slug: string }>(list: T[], slug: string) {
+  const i = list.findIndex((x) => x.slug === slug)
+  return { prev: i > 0 ? list[i - 1] : undefined, next: i >= 0 ? list[i + 1] : undefined }
 }
 
 export type Project = (typeof projects)[number]

@@ -148,6 +148,12 @@ export const nowSchema = z.object({
   entries: z.array(z.object({ label: z.string(), text: z.string() })),
 })
 
+/* ---------- colophon.ts ---------- */
+export const colophonSchema = z.object({
+  intro: z.array(z.string()),
+  stack: z.array(z.object({ label: z.string(), value: z.string(), url: url.optional() })),
+})
+
 /* ---------- terminal.ts / eggs.ts / boot.ts (filled out in P4/P5) ---------- */
 export const terminalSchema = z.object({
   prompt: z.string(),
@@ -230,6 +236,7 @@ export type Talk = z.infer<typeof talkSchema>
 export type Workshop = z.infer<typeof workshopSchema>
 export type UsesGroup = z.infer<typeof usesGroupSchema>
 export type Now = z.infer<typeof nowSchema>
+export type Colophon = z.infer<typeof colophonSchema>
 export type Terminal = z.infer<typeof terminalSchema>
 export type Eggs = z.infer<typeof eggsSchema>
 export type Boot = z.infer<typeof bootSchema>

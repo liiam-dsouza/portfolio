@@ -65,3 +65,39 @@ test('home renders every dashboard module from /data', async ({ page }) => {
     await expect(page.getByRole('heading', { name })).toBeVisible()
   await expect(page.locator('section[aria-labelledby="projects-h"] li')).toHaveCount(3)
 })
+
+test('detail pages render from their index, with copy-code', async ({ page, context, browserName }) => {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()))
+  for (const [index, link] of [
+    ['/projects', /VIEW_SPEC/],
+    ['/writing', /\[SAMPLE\] Example post number 1/],
+    ['/garden', /Debounce/],
+    ['/workshops', /Example hands-on workshop/],
+  ] as const) {
+    await page.goto(index)
+    await page.getByRole('link', { name: link }).first().click()
+    await expect(page).toHaveURL(new RegExp(`${index}/.+`))
+    await expect(page.locator('h1').first()).toBeVisible()
+  }
+  // Direct load of a prerendered detail page (lazy route hydration)
+  await page.goto('/projects/jarvis-voice-assistant')
+  await expect(page.getByRole('heading', { name: /Implementation excerpt/i })).toBeVisible()
+  if (browserName === 'chromium') {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+    await page
+      .getByRole('button', { name: /COPY_CODE/ })
+      .last()
+      .click()
+    await expect(page.getByRole('button', { name: /COPIED ✓/ })).toBeVisible()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('hello, ${name}')
+  }
+  expect(errors).toEqual([])
+})
+
+test('tag filter narrows the garden', async ({ page }) => {
+  await page.goto('/garden')
+  await page.getByRole('group', { name: 'Filter by lang' }).getByRole('button', { name: 'py' }).click()
+  await expect(page.locator('main li h3')).toHaveCount(1)
+})

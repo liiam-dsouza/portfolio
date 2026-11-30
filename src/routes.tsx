@@ -1,9 +1,48 @@
+import type { ReactElement } from 'react'
 import type { RouteRecord } from 'vite-react-ssg'
+import { garden, posts, projects, workshopBody, workshops } from '@data'
 import { Layout } from '@/components/layout/Layout'
 import { Home } from '@/pages/Home'
 import { NotFound } from '@/pages/NotFound'
 import { ComingSoon } from '@/pages/ComingSoon'
-import { pages } from '@/routes-list'
+import { About } from '@/pages/About'
+import { Projects } from '@/pages/Projects'
+import { ProjectPage } from '@/pages/ProjectPage'
+import { Writing } from '@/pages/Writing'
+import { PostPage } from '@/pages/PostPage'
+import { Workshops } from '@/pages/Workshops'
+import { WorkshopPage } from '@/pages/WorkshopPage'
+import { Speaking } from '@/pages/Speaking'
+import { Garden } from '@/pages/Garden'
+import { GardenPage } from '@/pages/GardenPage'
+import { Uses } from '@/pages/Uses'
+import { Now } from '@/pages/Now'
+import { Community } from '@/pages/Community'
+import { Contact } from '@/pages/Contact'
+import { Colophon } from '@/pages/Colophon'
+import type { pages } from '@/routes-list'
+
+const staticPages: Record<(typeof pages)[number], ReactElement> = {
+  about: <About />,
+  projects: <Projects />,
+  writing: <Writing />,
+  workshops: <Workshops />,
+  speaking: <Speaking />,
+  garden: <Garden />,
+  uses: <Uses />,
+  now: <Now />,
+  community: <Community />,
+  contact: <Contact />,
+  terminal: <ComingSoon name="terminal" />, // P4
+  colophon: <Colophon />,
+}
+
+/** One route per MDX entry; its body loads lazily so each page ships only its own content. */
+const detail = <T extends { slug: string }>(
+  base: string,
+  list: T[],
+  page: (item: T) => Promise<ReactElement>,
+) => list.map((item) => ({ path: `${base}/${item.slug}`, lazy: async () => ({ element: await page(item) }) }))
 
 export const routes: RouteRecord[] = [
   {
@@ -11,7 +50,14 @@ export const routes: RouteRecord[] = [
     element: <Layout />,
     children: [
       { index: true, element: <Home /> },
-      ...pages.map((p) => ({ path: p, element: <ComingSoon name={p} /> })),
+      ...Object.entries(staticPages).map(([path, element]) => ({ path, element })),
+      ...detail('projects', projects, async (p) => <ProjectPage project={p} Body={await p.body()} />),
+      ...detail('writing', posts, async (p) => <PostPage post={p} Body={await p.body()} />),
+      ...detail('garden', garden, async (g) => <GardenPage entry={g} Body={await g.body()} />),
+      ...detail('workshops', workshops, async (w) => {
+        const load = workshopBody(w.slug)
+        return <WorkshopPage workshop={w} Body={load ? await load() : undefined} />
+      }),
       // Prerendered so hosts can serve it as the 404 page (emitted as dist/404.html).
       { path: '404', element: <NotFound /> },
       { path: '*', element: <NotFound /> },
