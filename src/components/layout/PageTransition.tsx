@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import { motion } from 'motion/react'
+import * as m from 'motion/react-m'
 import { useEffects } from '@/lib/prefs'
 
 /** Short fade/slide plus an accent "cursor wipe" bar on navigation. Static when effects are off or on first load. */
@@ -10,7 +10,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
   return (
     <>
       {effects && (
-        <motion.div
+        <m.div
           key={`wipe-${pathname}`}
           aria-hidden
           className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 origin-left bg-accent"
@@ -22,14 +22,14 @@ export function PageTransition({ children }: { children: ReactNode }) {
           }}
         />
       )}
-      <motion.div
+      <m.div
         key={pathname}
         initial={effects ? { opacity: 0, y: 8 } : false}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, ease: 'easeOut' }}
       >
         {children}
-      </motion.div>
+      </m.div>
     </>
   )
 }

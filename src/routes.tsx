@@ -4,7 +4,6 @@ import { garden, posts, projects, workshopBody, workshops } from '@data'
 import { Layout } from '@/components/layout/Layout'
 import { Home } from '@/pages/Home'
 import { NotFound } from '@/pages/NotFound'
-import { ComingSoon } from '@/pages/ComingSoon'
 import { About } from '@/pages/About'
 import { Projects } from '@/pages/Projects'
 import { ProjectPage } from '@/pages/ProjectPage'
@@ -22,7 +21,7 @@ import { Contact } from '@/pages/Contact'
 import { Colophon } from '@/pages/Colophon'
 import type { pages } from '@/routes-list'
 
-const staticPages: Record<(typeof pages)[number], ReactElement> = {
+const staticPages: Record<Exclude<(typeof pages)[number], 'terminal'>, ReactElement> = {
   about: <About />,
   projects: <Projects />,
   writing: <Writing />,
@@ -33,7 +32,6 @@ const staticPages: Record<(typeof pages)[number], ReactElement> = {
   now: <Now />,
   community: <Community />,
   contact: <Contact />,
-  terminal: <ComingSoon name="terminal" />, // P4
   colophon: <Colophon />,
 }
 
@@ -51,6 +49,11 @@ export const routes: RouteRecord[] = [
     children: [
       { index: true, element: <Home /> },
       ...Object.entries(staticPages).map(([path, element]) => ({ path, element })),
+      // Terminal code is its own chunk
+      {
+        path: 'terminal',
+        lazy: async () => ({ Component: (await import('@/pages/TerminalPage')).TerminalPage }),
+      },
       ...detail('projects', projects, async (p) => <ProjectPage project={p} Body={await p.body()} />),
       ...detail('writing', posts, async (p) => <PostPage post={p} Body={await p.body()} />),
       ...detail('garden', garden, async (g) => <GardenPage entry={g} Body={await g.body()} />),

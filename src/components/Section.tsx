@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
-import { motion } from 'motion/react'
+import * as m from 'motion/react-m'
 import { Badge } from '@/components/ui/badge'
 import { useEffects } from '@/lib/prefs'
 import { cn } from '@/lib/utils'
@@ -85,7 +85,7 @@ export function Reveal({
 }) {
   const effects = useEffects()
   return (
-    <motion.section
+    <m.section
       aria-labelledby={labelledBy}
       className={className}
       initial={false}
@@ -94,7 +94,7 @@ export function Reveal({
       transition={{ duration: 0.3, ease: 'easeOut' }}
     >
       {children}
-    </motion.section>
+    </m.section>
   )
 }
 

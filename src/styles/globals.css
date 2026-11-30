@@ -311,3 +311,32 @@ html[data-effects='off'] *::after {
     font-size: 0.75rem;
   }
 }
+
+/* ---------- Boot sequence + hero write-on (§6) ---------- */
+/* While the boot is pending, show black and hide the page; failsafe reveal if JS never boots. */
+html[data-boot='pending'],
+html[data-boot='pending'] body {
+  background: #000;
+  overflow: hidden;
+}
+html[data-boot='pending'] #root {
+  visibility: hidden;
+  animation: boot-failsafe 0s 6s forwards;
+}
+@keyframes boot-failsafe {
+  to {
+    visibility: visible;
+  }
+}
+/* Light-surface fallback for the write-on: the static SVG wiped in left to right. */
+html[data-hero-write] .hero-logo {
+  animation: hero-write 1.4s cubic-bezier(0.6, 0, 0.3, 1) 0.15s both;
+}
+@keyframes hero-write {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}

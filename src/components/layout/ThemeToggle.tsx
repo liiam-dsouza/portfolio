@@ -14,7 +14,7 @@ export function ThemeIconToggle() {
           {theme === 'dark' ? <Sun /> : <Moon />}
         </Button>
       </TooltipTrigger>
-      <TooltipContent>theme: {next}</TooltipContent>
+      <TooltipContent>theme: {next} (t)</TooltipContent>
     </Tooltip>
   )
 }

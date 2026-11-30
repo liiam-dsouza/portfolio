@@ -21,6 +21,7 @@
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "cmdk": "^1.1.1",
+    "fuse.js": "^7.5.0",
     "lucide-react": "^1.84.0",
     "motion": "^14.14.0",
     "radix-ui": "^1.8.1",
@@ -64,5 +65,9 @@
   "packageManager": "pnpm@11.8.0",
   "engines": {
     "node": ">=24"
-  }
+  },
+  "sideEffects": [
+    "*.css",
+    "./src/main.tsx"
+  ]
 }

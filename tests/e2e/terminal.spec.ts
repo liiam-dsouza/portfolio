@@ -1,0 +1,95 @@
+import { expect, test, type Page } from '@playwright/test'
+
+const ready = (page: Page) => page.locator('html[data-hydrated]').waitFor({ state: 'attached' })
+
+test.describe('boot sequence', () => {
+  test.use({ reducedMotion: 'no-preference' })
+
+  test('plays once per session, skippable, off with ?boot=0', async ({ page }) => {
+    await page.goto('/')
+    const boot = page.getByRole('status', { name: 'Loading liamdsouza.com' })
+    await expect(boot).toBeVisible()
+    await page.keyboard.press('Space')
+    await expect(boot).toBeHidden()
+    await expect(page.locator('#hero-name')).toBeVisible()
+    await page.reload()
+    await expect(page.locator('#hero-name')).toBeVisible()
+    await expect(boot).toBeHidden()
+    await page.goto('/?boot=1')
+    await ready(page)
+    await expect(boot).toBeVisible()
+    // Plays through on its own in ≈4s
+    await expect(boot).toBeHidden({ timeout: 8000 })
+  })
+
+  test('never shows with ?boot=0', async ({ page }) => {
+    await page.goto('/?boot=0')
+    await ready(page)
+    await expect(page.locator('#hero-name')).toBeVisible()
+    await expect(page.getByRole('status', { name: 'Loading liamdsouza.com' })).toHaveCount(0)
+  })
+})
+
+test('command palette searches content and runs commands', async ({ page, isMobile }) => {
+  test.skip(isMobile)
+  await page.goto('/')
+  await ready(page)
+  await page.keyboard.press('Control+k')
+  const dialog = page.getByRole('dialog', { name: 'Command palette' })
+  await expect(dialog).toBeVisible()
+  await page.keyboard.type('jarvis')
+  await expect(dialog.getByRole('option', { name: /JARVIS/ })).toBeVisible()
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/projects\/jarvis-voice-assistant$/)
+
+  const wasDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
+  await page.keyboard.press('/')
+  await page.keyboard.type('>theme')
+  await page.keyboard.press('Enter')
+  expect(await page.evaluate(() => document.documentElement.classList.contains('dark'))).toBe(!wasDark)
+})
+
+test('keyboard shortcuts navigate and open help', async ({ page, isMobile }) => {
+  test.skip(isMobile)
+  await page.goto('/')
+  await ready(page)
+  await page.keyboard.press('g')
+  await page.keyboard.press('p')
+  await expect(page).toHaveURL(/\/projects$/)
+  await page.keyboard.press('?')
+  await expect(page.getByRole('dialog', { name: 'KEYBOARD_SHORTCUTS' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+})
+
+test('terminal drawer: ls, cd, tab completion, Esc', async ({ page, isMobile }) => {
+  test.skip(isMobile)
+  await page.goto('/')
+  await ready(page)
+  await page.keyboard.press('`')
+  const term = page.getByRole('region', { name: 'Terminal' })
+  await expect(term).toBeVisible()
+  const input = term.getByRole('textbox', { name: 'Command' })
+  await expect(input).toBeFocused()
+  await input.fill('ls')
+  await input.press('Enter')
+  await expect(term.getByRole('log')).toContainText('about.md')
+  await input.fill('cd proj')
+  await input.press('Tab')
+  await expect(input).toHaveValue('cd projects/')
+  await input.press('Enter')
+  await expect(term).toContainText('liam@portfolio:~/projects$')
+  await input.fill('sudo')
+  await input.press('Enter')
+  await expect(term.getByRole('log')).toContainText('not in the sudoers file')
+  await input.press('Escape')
+  await expect(term).toBeHidden()
+})
+
+test('/terminal page works on touch with quick chips', async ({ page, isMobile }) => {
+  test.skip(!isMobile)
+  await page.goto('/terminal')
+  await ready(page)
+  await page.getByRole('button', { name: 'neofetch' }).tap()
+  await expect(page.getByRole('log')).toContainText('Trackers: 0')
+})

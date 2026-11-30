@@ -153,3 +153,17 @@ The page body (P3) goes in `data/workshops/<slug>.mdx`. Files go in `public/reso
 - [ ] Posts, talks, workshops (+ files in `public/resources/`), garden snippets
 - [ ] Community role dates, summaries and links
 - [ ] Delete every `[SAMPLE]` entry
+
+## Add a terminal command: `data/terminal.ts`
+
+A command with static output needs no code:
+
+```ts
+commands: {
+  // …
+  hello: { description: 'say hi', output: ['hi there 👋'] },
+}
+```
+
+Commands that need logic get a handler in `src/terminal/commands.ts` (same key). Their copy lives in
+`messages`, so wording changes stay in this folder. `hidden: true` keeps a command out of `help`.

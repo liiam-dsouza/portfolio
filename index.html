@@ -12,7 +12,17 @@
         if (t !== 'light' && t !== 'dark')
           t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         document.documentElement.classList.toggle('dark', t === 'dark')
-        if (localStorage.getItem('effects') === 'off') document.documentElement.dataset.effects = 'off'
+        var off = localStorage.getItem('effects') === 'off'
+        if (off) document.documentElement.dataset.effects = 'off'
+        // Boot sequence gate (BRIEF §6): first visit to / this session, effects on, no reduced
+        // motion. ?boot=1 replays it, ?boot=0 skips it. Otherwise the hero logo writes itself once.
+        var fx = !off && !matchMedia('(prefers-reduced-motion: reduce)').matches
+        var q = new URLSearchParams(location.search).get('boot')
+        if (location.pathname === '/' && fx && q !== '0') {
+          if (q === '1' || !sessionStorage.getItem('booted'))
+            document.documentElement.dataset.boot = 'pending'
+          else if (!sessionStorage.getItem('heroWritten')) document.documentElement.dataset.heroWrite = ''
+        }
       } catch (e) {}
     </script>
   </head>

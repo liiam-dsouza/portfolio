@@ -53,6 +53,8 @@ export default defineConfig({
       { find: /^@\//, replacement: r('./src/') + '/' },
     ],
   },
+  // SOURCEMAP=1 for bundle analysis
+  build: { sourcemap: process.env.SOURCEMAP === '1' },
   ssgOptions: {
     dirStyle: 'flat',
     formatting: 'none',

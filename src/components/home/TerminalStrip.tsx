@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { terminal } from '@data'
 import { useEffects } from '@/lib/prefs'
+import { setOpen } from '@/lib/ui'
 
 const lines = terminal.whoami
 const [user, dir] = terminal.prompt.split(':')
@@ -29,15 +30,15 @@ function useTypewriter(enabled: boolean) {
 }
 
 const hints = [
-  { key: '⌘K', label: 'palette' },
-  { key: '`', label: 'terminal' },
-  { key: '?', label: 'shortcuts' },
+  { key: '⌘K', label: 'palette', run: () => setOpen('palette', true) },
+  { key: '`', label: 'terminal', run: () => setOpen('terminal', true) },
+  { key: '?', label: 'shortcuts', run: () => setOpen('help', true) },
 ]
 
 export function TerminalStrip() {
   const text = useTypewriter(useEffects())
   return (
-    <section aria-label="Terminal" className="mx-auto mt-16 max-w-6xl px-4 sm:px-6">
+    <section aria-label="whoami" className="mx-auto mt-16 max-w-6xl px-4 sm:px-6">
       <div className="flex flex-col gap-3 border-2 border-border-strong px-4 py-3 font-mono text-sm shadow-hard md:flex-row md:items-center md:justify-between">
         <p className="min-h-[4.5em] sm:min-h-[3em] md:min-h-[1.5em]">
           <span className="font-bold text-accent">{user}</span>:{dir}{' '}
@@ -48,8 +49,14 @@ export function TerminalStrip() {
         </p>
         <ul aria-label="Keyboard shortcuts" className="flex shrink-0 gap-2 text-xs text-muted">
           {hints.map((h) => (
-            <li key={h.label} className="border border-border-subtle px-2 py-0.5">
-              <kbd className="font-bold text-ink">{h.key}</kbd> {h.label}
+            <li key={h.label}>
+              <button
+                type="button"
+                onClick={h.run}
+                className="border border-border-subtle px-2 py-0.5 hover:border-accent hover:text-accent"
+              >
+                <kbd className="font-bold text-ink">{h.key}</kbd> {h.label}
+              </button>
             </li>
           ))}
         </ul>

@@ -1,5 +1,7 @@
 /**
- * Zod schemas for everything in /data. Every data module and every MDX
+ * Zod schemas for everything in /data. Avoid .default()/.transform(): the client uses the raw
+ * data (validation runs at build), so parsed and raw values must be identical.
+ * Every data module and every MDX
  * frontmatter block is validated by `data/index.ts` at build time; an invalid
  * entry fails the build with the file path and field name.
  */
@@ -61,7 +63,7 @@ export const timelineItemSchema = z.object({
 
 export const aboutSchema = z.object({
   bio: z.array(z.string()).min(1),
-  photo: z.object({ src: z.string(), alt: z.string(), placeholder: z.boolean().default(false) }).optional(),
+  photo: z.object({ src: z.string(), alt: z.string(), placeholder: z.boolean().optional() }).optional(),
   timeline: z.array(timelineItemSchema),
   education: z.array(
     z.object({
@@ -155,13 +157,35 @@ export const colophonSchema = z.object({
 })
 
 /* ---------- terminal.ts / eggs.ts / boot.ts (filled out in P4/P5) ---------- */
+const lines = z.union([z.string(), z.array(z.string())])
+
 export const terminalSchema = z.object({
   prompt: z.string(),
   motd: z.array(z.string()),
   /** Lines cycled by the home terminal strip. */
   whoami: z.array(z.string()).min(1),
-  fortunes: z.array(z.string()),
+  fortunes: z.array(z.string()).min(1),
   aliases: z.record(z.string(), z.string()),
+  /** Tap-to-run chips on touch screens. */
+  quick: z.array(z.string()),
+  neofetch: z.array(z.object({ label: z.string(), value: z.string() })),
+  /**
+   * Every command's help text. A command with `output` needs no code: it just prints those
+   * lines. Commands without `output` are implemented in src/terminal/commands.ts.
+   */
+  commands: z.record(
+    z.string(),
+    z.object({
+      description: z.string(),
+      usage: z.string().optional(),
+      output: lines.optional(),
+      hidden: z.boolean().optional(),
+    }),
+  ),
+  /** Copy used by built-in commands. `{x}` placeholders are filled in at runtime. */
+  messages: z.record(z.string(), lines),
+  /** Contents of ~/.secrets (P5 mini-CTF). */
+  secrets: z.array(z.string()),
 })
 
 export const eggsSchema = z.object({
@@ -177,6 +201,9 @@ export const bootSchema = z.object({
       delayMs: z.number().int().min(0),
     }),
   ),
+  /** Shown after the logo video. */
+  outro: z.array(z.string()),
+  skipHint: z.string(),
 })
 
 /* ---------- MDX frontmatter ---------- */

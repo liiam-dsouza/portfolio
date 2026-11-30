@@ -23,6 +23,12 @@ export * from './schema'
 /** Drafts (incl. all SAMPLE entries) show in dev, or in a build with VITE_SHOW_DRAFTS=1. */
 export const showDrafts = import.meta.env.DEV || import.meta.env.VITE_SHOW_DRAFTS === '1'
 
+/**
+ * Validation runs during the build (SSR/prerender) and in dev. Production client bundles skip it
+ * (the branch is statically removed) so zod never ships to the browser.
+ */
+const checking = import.meta.env.SSR || import.meta.env.DEV
+
 export function validate<T extends z.ZodType>(schema: T, value: unknown, file: string): z.output<T> {
   const r = schema.safeParse(value)
   if (r.success) return r.data
@@ -33,18 +39,39 @@ export function validate<T extends z.ZodType>(schema: T, value: unknown, file: s
 const visible = <T extends { draft?: boolean }>(xs: T[]) => xs.filter((x) => showDrafts || !x.draft)
 const byDateDesc = <T extends { date: string }>(a: T, b: T) => b.date.localeCompare(a.date)
 
-export const site = validate(s.siteSchema, siteRaw, 'data/site.ts')
-export const about = validate(s.aboutSchema, aboutRaw, 'data/about.ts')
-export const community = visible(validate(s.communityRoleSchema.array(), communityRaw, 'data/community.ts'))
-export const skills = visible(validate(s.skillGroupSchema.array(), skillsRaw, 'data/skills.ts'))
-export const talks = visible(validate(s.talkSchema.array(), speakingRaw, 'data/speaking.ts')).sort(byDateDesc)
-export const workshops = visible(validate(s.workshopSchema.array(), workshopsRaw, 'data/workshops.ts'))
-export const uses = validate(s.usesGroupSchema.array(), usesRaw, 'data/uses.ts')
-export const now = validate(s.nowSchema, nowRaw, 'data/now.ts')
-export const terminal = validate(s.terminalSchema, terminalRaw, 'data/terminal.ts')
-export const eggs = validate(s.eggsSchema, eggsRaw, 'data/eggs.ts')
-export const boot = validate(s.bootSchema, bootRaw, 'data/boot.ts')
-export const colophon = validate(s.colophonSchema, colophonRaw, 'data/colophon.ts')
+// `checking ?` is statically false in production client bundles, which drops zod entirely.
+export const site = checking ? validate(s.siteSchema, siteRaw, 'data/site.ts') : (siteRaw as s.Site)
+export const about = checking ? validate(s.aboutSchema, aboutRaw, 'data/about.ts') : (aboutRaw as s.About)
+export const community = visible(
+  checking
+    ? validate(s.communityRoleSchema.array(), communityRaw, 'data/community.ts')
+    : (communityRaw as s.CommunityRole[]),
+)
+export const skills = visible(
+  checking
+    ? validate(s.skillGroupSchema.array(), skillsRaw, 'data/skills.ts')
+    : (skillsRaw as s.SkillGroup[]),
+)
+export const talks = visible(
+  checking ? validate(s.talkSchema.array(), speakingRaw, 'data/speaking.ts') : (speakingRaw as s.Talk[]),
+).sort(byDateDesc)
+export const workshops = visible(
+  checking
+    ? validate(s.workshopSchema.array(), workshopsRaw, 'data/workshops.ts')
+    : (workshopsRaw as s.Workshop[]),
+)
+export const uses = checking
+  ? validate(s.usesGroupSchema.array(), usesRaw, 'data/uses.ts')
+  : (usesRaw as s.UsesGroup[])
+export const now = checking ? validate(s.nowSchema, nowRaw, 'data/now.ts') : (nowRaw as s.Now)
+export const terminal = checking
+  ? validate(s.terminalSchema, terminalRaw, 'data/terminal.ts')
+  : (terminalRaw as s.Terminal)
+export const eggs = checking ? validate(s.eggsSchema, eggsRaw, 'data/eggs.ts') : (eggsRaw as s.Eggs)
+export const boot = checking ? validate(s.bootSchema, bootRaw, 'data/boot.ts') : (bootRaw as s.Boot)
+export const colophon = checking
+  ? validate(s.colophonSchema, colophonRaw, 'data/colophon.ts')
+  : (colophonRaw as s.Colophon)
 
 /* ---------- MDX collections (slug = filename) ---------- */
 // Metadata comes from a build-time index (scripts/mdx.ts); bodies load lazily per page.
@@ -63,10 +90,10 @@ type Entry<M> = M & {
 function collection<T extends z.ZodType>(
   entries: (typeof contentIndex)[keyof typeof contentIndex],
   bodies: Record<string, () => Promise<unknown>>,
-  schema: T,
+  schema: T | undefined,
 ): Entry<z.output<T>>[] {
   return entries.map(({ file, slug, frontmatter, words, headings }) => ({
-    ...(validate(schema, frontmatter, file) as z.output<T> & object),
+    ...((schema ? validate(schema, frontmatter, file) : frontmatter) as z.output<T> & object),
     slug,
     file,
     words,
@@ -80,18 +107,26 @@ export const projects = visible(
   collection(
     contentIndex.projects,
     import.meta.glob('./projects/*.mdx', { import: 'default' }),
-    s.projectSchema,
+    checking ? s.projectSchema : undefined,
   ),
 ).sort((a, b) => (a.order ?? Infinity) - (b.order ?? Infinity) || byDateDesc(a, b))
 
 export const posts = visible(
-  collection(contentIndex.writing, import.meta.glob('./writing/*.mdx', { import: 'default' }), s.postSchema),
+  collection(
+    contentIndex.writing,
+    import.meta.glob('./writing/*.mdx', { import: 'default' }),
+    checking ? s.postSchema : undefined,
+  ),
 )
   .map((p) => ({ ...p, readingMinutes: Math.max(1, Math.round(p.words / 230)) }))
   .sort(byDateDesc)
 
 export const garden = visible(
-  collection(contentIndex.garden, import.meta.glob('./garden/*.mdx', { import: 'default' }), s.gardenSchema),
+  collection(
+    contentIndex.garden,
+    import.meta.glob('./garden/*.mdx', { import: 'default' }),
+    checking ? s.gardenSchema : undefined,
+  ),
 ).sort(byDateDesc)
 
 /** Optional long-form body for a workshop: data/workshops/<slug>.mdx */

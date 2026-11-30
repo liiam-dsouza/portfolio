@@ -22,7 +22,7 @@ export function Hero() {
             </Badge>
           )}
           <h1 id="hero-name" className="text-accent">
-            <LogoStacked className="h-auto w-full max-w-[34rem]" />
+            <LogoStacked className="hero-logo h-auto w-full max-w-[34rem]" />
           </h1>
           <p className="caret mt-6 text-lg sm:text-xl">{site.tagline}</p>
 
