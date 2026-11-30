@@ -38,18 +38,18 @@ export function TerminalStrip() {
   const text = useTypewriter(useEffects())
   return (
     <section aria-label="Terminal" className="mx-auto mt-16 max-w-6xl px-4 sm:px-6">
-      <div className="flex flex-col gap-3 border-2 border-border-strong bg-code-bg px-4 py-3 font-mono text-sm text-code-fg shadow-hard md:flex-row md:items-center md:justify-between">
-        <p className="min-h-[4.5em] sm:min-h-[3em] md:min-h-[1.5em] [--caret-color:var(--code-accent)]">
-          <span className="text-code-accent">{user}</span>:{dir}{' '}
+      <div className="flex flex-col gap-3 border-2 border-border-strong px-4 py-3 font-mono text-sm shadow-hard md:flex-row md:items-center md:justify-between">
+        <p className="min-h-[4.5em] sm:min-h-[3em] md:min-h-[1.5em]">
+          <span className="font-bold text-accent">{user}</span>:{dir}{' '}
           <span className="sr-only">{lines.join('. ')}</span>
           <span aria-hidden className="caret">
             {text}
           </span>
         </p>
-        <ul aria-label="Keyboard shortcuts" className="flex shrink-0 gap-2 text-xs text-code-muted">
+        <ul aria-label="Keyboard shortcuts" className="flex shrink-0 gap-2 text-xs text-muted">
           {hints.map((h) => (
-            <li key={h.label} className="border border-code-muted/50 px-2 py-0.5">
-              <kbd className="font-bold text-code-fg">{h.key}</kbd> {h.label}
+            <li key={h.label} className="border border-border-subtle px-2 py-0.5">
+              <kbd className="font-bold text-ink">{h.key}</kbd> {h.label}
             </li>
           ))}
         </ul>

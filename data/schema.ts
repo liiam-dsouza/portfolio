@@ -214,6 +214,8 @@ export const gardenSchema = z.object({
   kind: z.enum(['snippet', 'experiment', 'til']),
   /** Short code shown on cards (extension to the brief's schema). */
   preview: z.string().optional(),
+  /** Generated at build time from `preview` (scripts/mdx.ts). Don't set by hand. */
+  previewHtml: z.string().optional(),
   demo: url.optional(),
   repo: url.optional(),
   draft: z.boolean().optional(),

@@ -16,11 +16,12 @@
   --accent: #0000ff;
   /* Text on an accent fill: white on #0000FF = 8.6:1 */
   --on-accent: #ffffff;
-  --code-bg: #141414;
-  /* Code/terminal blocks are dark in both themes */
-  --code-fg: #e6e6e6;
-  --code-muted: #9a9aa5;
-  --code-accent: #8a8aff;
+  /* Code/terminal blocks follow the theme on a transparent background (Liam's call, replaces §3.2 dark blocks).
+     Syntax colours: Catppuccin Latte (light) / Mocha (dark) via Shiki CSS vars. */
+  --code-bg: transparent;
+  --code-fg: var(--ink);
+  --code-muted: var(--muted);
+  --code-accent: var(--accent);
   --shadow-hard: 4px 4px 0 var(--ink);
   --shadow-hard-lg: 6px 6px 0 var(--ink);
 
@@ -58,7 +59,6 @@
   --accent: #7070ff;
   /* White on #7070FF is only ~3.9:1, so fills use near-black text (~5.1:1). */
   --on-accent: #0a0a0a;
-  --code-bg: #0f0f12;
   --destructive: #ff6b7d;
 }
 
@@ -144,6 +144,17 @@
   }
   a {
     text-underline-offset: 0.2em;
+  }
+  .shiki,
+  .shiki span {
+    color: var(--shiki-light);
+  }
+  .dark .shiki,
+  .dark .shiki span {
+    color: var(--shiki-dark);
+  }
+  .shiki {
+    background: transparent;
   }
   /* Show code as typed: no `=>` → ⇒ ligatures */
   pre,

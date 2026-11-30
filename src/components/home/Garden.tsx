@@ -31,10 +31,12 @@ export function Garden() {
                 {g.title}
               </Link>
             </h3>
-            {g.preview && (
-              <pre className="mx-4 mt-3 max-h-40 overflow-hidden bg-code-bg p-3 text-xs leading-relaxed text-code-fg">
-                <code>{g.preview.trimEnd()}</code>
-              </pre>
+            {g.previewHtml && (
+              <div
+                className="mx-4 mt-3 max-h-40 overflow-hidden border border-border-subtle p-3 text-xs leading-relaxed"
+                // Build-time Shiki output from our own /data (escaped by Shiki)
+                dangerouslySetInnerHTML={{ __html: g.previewHtml }}
+              />
             )}
             <p className="mt-auto px-4 pt-3 pb-4 text-xs text-muted">
               <time dateTime={g.date}>{dotDate(g.date)}</time> // {g.tags.map((t) => `#${t}`).join(' ')}
