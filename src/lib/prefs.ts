@@ -46,3 +46,22 @@ export const useEffects = () =>
     () => getEffectsPref() && !reducedMotion(),
     () => false,
   )
+
+/* Hidden themes (Konami). html[data-alt] overrides the colour tokens; set pre-paint in index.html. */
+export type AltTheme = 'phosphor' | 'amber'
+const getAlt = () => (document.documentElement.dataset.alt as AltTheme | undefined) ?? null
+export function setAlt(t: AltTheme | null) {
+  if (t) document.documentElement.dataset.alt = t
+  else delete document.documentElement.dataset.alt
+  store('altTheme', t ?? '')
+  emit()
+}
+export const useAlt = () => useSyncExternalStore(subscribe, getAlt, () => null)
+export const altUnlocked = () => {
+  try {
+    return localStorage.getItem('altUnlocked') === '1'
+  } catch {
+    return false
+  }
+}
+export const unlockAlt = () => store('altUnlocked', '1')

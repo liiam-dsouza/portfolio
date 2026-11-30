@@ -12,7 +12,6 @@ import {
   CommandShortcut,
 } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
-import { Toaster } from '@/components/ui/sonner'
 import { copyText } from '@/lib/clipboard'
 import { search } from '@/lib/search'
 import { setEffects, toggleTheme } from '@/lib/prefs'
@@ -88,8 +87,6 @@ export default function CommandPalette() {
 
   return (
     <>
-      {/* Toasts are only raised from palette actions, so the toaster ships in this chunk. */}
-      <Toaster position="bottom-left" />
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen('palette', true) : close())}>
         <DialogContent
           className="top-[12%] translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-xl"

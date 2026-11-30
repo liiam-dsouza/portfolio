@@ -18,7 +18,7 @@ export function Header() {
   return (
     <header className="sticky top-0 z-40 border-b-2 border-border-strong bg-bg">
       <div className="mx-auto flex h-14 max-w-6xl items-center justify-between gap-6 px-4 sm:px-6">
-        <Link to="/" className="text-accent" aria-label="Liam D'Souza, home">
+        <Link to="/" className="text-accent" aria-label="Liam D'Souza, home" data-logo>
           <Logo className="h-7 w-auto" title="" aria-hidden />
         </Link>
 

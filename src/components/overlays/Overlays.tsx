@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSeen } from '@/lib/ui'
 import { useShortcuts } from '@/lib/shortcuts'
 import { BootScreen } from './BootScreen'
@@ -6,6 +6,7 @@ import { BootScreen } from './BootScreen'
 const CommandPalette = lazy(() => import('./CommandPalette'))
 const HelpOverlay = lazy(() => import('./HelpOverlay'))
 const TerminalDrawer = lazy(() => import('./TerminalDrawer'))
+const EggsLayer = lazy(() => import('@/eggs/EggsLayer'))
 
 export function Overlays() {
   useShortcuts()
@@ -13,6 +14,12 @@ export function Overlays() {
   const palette = useSeen('palette')
   const help = useSeen('help')
   const terminal = useSeen('terminal')
+  // Easter eggs + toaster load when the browser is idle (or as soon as the palette needs a toast).
+  const [idle, setIdle] = useState(false)
+  useEffect(() => {
+    const ric = window.requestIdleCallback ?? ((cb: () => void) => setTimeout(cb, 1500))
+    ric(() => setIdle(true))
+  }, [])
   return (
     <>
       <BootScreen />
@@ -20,6 +27,7 @@ export function Overlays() {
         {palette && <CommandPalette />}
         {help && <HelpOverlay />}
         {terminal && <TerminalDrawer />}
+        {(idle || palette) && <EggsLayer />}
       </Suspense>
     </>
   )

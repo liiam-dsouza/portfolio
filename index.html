@@ -12,6 +12,8 @@
         if (t !== 'light' && t !== 'dark')
           t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
         document.documentElement.classList.toggle('dark', t === 'dark')
+        var alt = localStorage.getItem('altTheme')
+        if (alt === 'phosphor' || alt === 'amber') document.documentElement.dataset.alt = alt
         var off = localStorage.getItem('effects') === 'off'
         if (off) document.documentElement.dataset.effects = 'off'
         // Boot sequence gate (BRIEF §6): first visit to / this session, effects on, no reduced

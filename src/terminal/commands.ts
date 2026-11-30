@@ -2,7 +2,8 @@
  * Command registry. To add a command: add its help text to data/terminal.ts and, if it needs
  * logic (not just static `output`), a handler here. Copy lives in terminal.messages.
  */
-import { about, posts, projects, site, talks, terminal, workshops, garden, now } from '@data'
+import { about, eggs, posts, projects, site, talks, terminal, workshops, garden, now } from '@data'
+import { found, unlock } from '@/lib/achievements'
 import { setTheme, toggleTheme, setEffects } from '@/lib/prefs'
 import { distance } from '@/lib/fuzzy'
 import { search } from '@/lib/search'
@@ -53,6 +54,7 @@ function catFile(ctx: Ctx, cmd: string, arg: string | undefined, n?: number) {
   const node = lookup(ctx.fs, resolvePath(ctx.cwd, arg))
   if (!node) return ctx.print(msg('noSuchFile', { cmd, path: arg }), 'err')
   if (node.kind === 'dir') return ctx.print(msg('isDir', { cmd, path: arg }), 'err')
+  if (node.content === terminal.secrets) unlock('secrets')
   ctx.print(n ? node.content.slice(0, n) : node.content)
 }
 
@@ -249,10 +251,36 @@ export const handlers: Record<string, Handler> = {
   exit: (ctx) => (ctx.mode === 'drawer' ? ctx.close() : ctx.print(msg('exitPage'), 'muted')),
   fortune: (ctx) => ctx.print(terminal.fortunes[Math.floor(Math.random() * terminal.fortunes.length)]!),
   cowsay: (ctx, args) => ctx.print(cowsay(args.join(' '))),
+  achievements: (ctx) => {
+    const have = found()
+    ctx.print(`you've found ${have.length}/${eggs.achievements.length} secrets`, 'accent')
+    ctx.print(
+      eggs.achievements.map((a) =>
+        have.includes(a.id) ? `  [✓] ${a.label}` : `  [ ] ??? (hint: ${a.hint})`,
+      ),
+    )
+  },
+  base64: (ctx, args) => {
+    const decode = args[0] === '-d'
+    const text = (decode ? args.slice(1) : args).join(' ')
+    if (!text) return ctx.print(msg('usage', { usage: 'base64 [-d] <text>' }), 'err')
+    try {
+      // UTF-8 safe both ways
+      ctx.print(
+        decode
+          ? new TextDecoder().decode(Uint8Array.from(atob(text), (c) => c.charCodeAt(0)))
+          : btoa(String.fromCharCode(...new TextEncoder().encode(text))),
+      )
+    } catch {
+      ctx.print('base64: invalid input', 'err')
+    }
+  },
 
   /* ---------- fun ---------- */
-  sudo: (ctx, args) =>
-    ctx.print(args.join(' ') === 'make me a sandwich' ? msg('sandwich') : msg('sudo'), 'err'),
+  sudo: (ctx, args) => {
+    unlock('sudo')
+    ctx.print(args.join(' ') === 'make me a sandwich' ? msg('sandwich') : msg('sudo'), 'err')
+  },
   rm: async (ctx, args) => {
     if (!args.includes('-rf') || !args.includes('/'))
       return ctx.print(msg('usage', { usage: 'rm -rf / (go on)' }), 'err')
@@ -262,12 +290,14 @@ export const handlers: Record<string, Handler> = {
     }
     await ctx.sleep(500)
     ctx.print(msg('rmrfRestore'), 'accent')
+    unlock('rmrf')
   },
   vim: (ctx) => {
     ctx.print(msg('vim'), 'muted')
     ctx.trap((line) => {
       if (/^:(q|wq|q!|x)$/.test(line.trim())) {
         ctx.print(msg('vimQuit'), 'accent')
+        unlock('vim')
         return true
       }
       ctx.print('E492: Not an editor command: ' + line, 'err')

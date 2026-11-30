@@ -190,7 +190,26 @@ export const terminalSchema = z.object({
 
 export const eggsSchema = z.object({
   notFound: z.object({ heading: z.string(), hint: z.string() }),
+  /** Tab title while the tab is in the background. */
   blurTitle: z.string(),
+  console: z.object({ banner: z.array(z.string()), message: z.string(), hint: z.string() }),
+  konami: z.object({ toast: z.string() }),
+  /** Hidden themes unlocked by the Konami code. */
+  altThemes: z.array(z.object({ id: z.enum(['phosphor', 'amber']), label: z.string() })),
+  rocket: z.object({ countdown: z.array(z.string()), art: z.array(z.string()), toast: z.string() }),
+  screensaver: z.object({ idleSeconds: z.number().int().min(15), text: z.string() }),
+  ctf: z.object({
+    /** sha256 of the flag; the flag itself only appears (base64) in the terminal's ~/.secrets. */
+    flagHash: z.string().regex(/^[0-9a-f]{64}$/),
+    robots: z.array(z.string()),
+    humans: z.array(z.string()),
+    security: z.array(z.string()),
+    intro: z.array(z.string()),
+    success: z.array(z.string()),
+    wrong: z.string(),
+  }),
+  hireMe: z.string(),
+  achievements: z.array(z.object({ id: z.string(), label: z.string(), hint: z.string() })),
 })
 
 export const bootSchema = z.object({

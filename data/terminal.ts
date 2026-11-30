@@ -75,6 +75,8 @@ export default {
     exit: { description: 'close the terminal' },
     fortune: { description: 'a random fortune' },
     cowsay: { description: 'a cow says things', usage: 'cowsay <text>' },
+    achievements: { description: 'secrets found so far' },
+    base64: { description: 'encode/decode base64', usage: 'base64 [-d] <text>' },
     sudo: { description: 'try it', hidden: true },
     rm: { description: 'remove files (careful)', hidden: true },
     matrix: { description: 'follow the white rabbit', hidden: true },
@@ -184,6 +186,9 @@ export default {
     noTimeline: 'git log: no commits yet (timeline coming soon)',
     cancelled: '^C',
   },
-  // P5 mini-CTF lives here.
-  secrets: ['# nothing to see here … yet'],
+  // Mini-CTF (see data/eggs.ts → ctf). base64, naturally.
+  secrets: [
+    '# if you can read this, you are already halfway there.',
+    'd2VsbCBkb25lLCBoYWNrZXIuIHRoZSBmbGFnIGlzIGZsYWd7ZWR1Y2F0ZV9hbmRfaW5zcGlyZV8weDAwMDBGRn0gLT4gc3VibWl0IGl0IGF0IC9mbGFn',
+  ],
 } satisfies z.input<typeof s.terminalSchema>

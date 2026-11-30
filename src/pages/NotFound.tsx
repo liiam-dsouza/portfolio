@@ -1,4 +1,6 @@
+import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
+import { unlock } from '@/lib/achievements'
 import { eggs, terminal } from '@data'
 import { Seo } from '@/components/Seo'
 import { Button } from '@/components/ui/button'
@@ -12,6 +14,7 @@ export function NotFound() {
   const path = useHydrated() ? pathname : '/404'
   const matches = suggest(path, knownPaths)
   const [user, dir] = terminal.prompt.split(':')
+  useEffect(() => unlock('404'), [])
 
   return (
     <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">

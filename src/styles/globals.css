@@ -340,3 +340,74 @@ html[data-hero-write] .hero-logo {
     clip-path: inset(0 0 0 0);
   }
 }
+
+/* ---------- Hidden themes (Konami unlock) ---------- */
+html[data-alt] {
+  color-scheme: dark;
+}
+html[data-alt='phosphor'] {
+  --bg: #020b04;
+  --surface: #061409;
+  --surface-accent: #0a2210;
+  --ink: #39ff7a;
+  --muted: #24b552;
+  --border-strong: #39ff7a;
+  --border-subtle: #135a28;
+  --accent: #9dffbe;
+  --on-accent: #020b04;
+}
+html[data-alt='amber'] {
+  --bg: #0d0800;
+  --surface: #160e02;
+  --surface-accent: #261803;
+  --ink: #ffb000;
+  --muted: #c98a00;
+  --border-strong: #ffb000;
+  --border-subtle: #5c3f05;
+  --accent: #ffd27a;
+  --on-accent: #0d0800;
+}
+html[data-alt] .shiki,
+html[data-alt] .shiki span {
+  color: var(--shiki-dark);
+}
+html[data-alt] body {
+  text-shadow: 0 0 2px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+
+/* ---------- Theme-switch CRT flicker: one dim + scanline sweep, well under 3 flashes/s ---------- */
+html.crt body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, transparent 0 2px, rgb(0 0 0 / 0.14) 2px 3px);
+  animation: crt 320ms ease-out forwards;
+}
+@keyframes crt {
+  0% {
+    opacity: 1;
+    backdrop-filter: brightness(0.75);
+  }
+  100% {
+    opacity: 0;
+    backdrop-filter: brightness(1);
+  }
+}
+
+/* ---------- Logo rocket: the page "lifts off" ---------- */
+html.liftoff #main {
+  animation: liftoff 900ms cubic-bezier(0.5, 0, 0.3, 1);
+}
+@keyframes liftoff {
+  30% {
+    transform: translateY(-14px);
+  }
+  60% {
+    transform: translateY(-6px) rotate(-0.3deg);
+  }
+  100% {
+    transform: none;
+  }
+}

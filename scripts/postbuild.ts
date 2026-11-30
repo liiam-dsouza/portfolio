@@ -8,10 +8,12 @@ import { fileURLToPath } from 'node:url'
 import satori from 'satori'
 import { Resvg } from '@resvg/resvg-js'
 import siteRaw from '../data/site.ts'
-import { siteSchema } from '../data/schema.ts'
+import eggsRaw from '../data/eggs.ts'
+import { eggsSchema, siteSchema } from '../data/schema.ts'
 import { readCollection, type IndexEntry } from './mdx.ts'
 
 const site = siteSchema.parse(siteRaw)
+const eggs = eggsSchema.parse(eggsRaw)
 const root = fileURLToPath(new URL('..', import.meta.url))
 const showDrafts = process.env.VITE_SHOW_DRAFTS === '1'
 
@@ -169,6 +171,20 @@ ${pages
 `,
   ])
 
+  // robots.txt (with the first CTF clue)
+  out.push([
+    'robots.txt',
+    [
+      ...eggs.ctf.robots,
+      'User-agent: *',
+      'Allow: /',
+      'Disallow: /flag',
+      '',
+      `Sitemap: ${site.url}/sitemap.xml`,
+      '',
+    ].join('\n'),
+  ])
+
   // humans.txt / security.txt
   out.push([
     'humans.txt',
@@ -187,6 +203,8 @@ ${pages
 
 /* NOTE */
   ${site.tagline}.
+
+${eggs.ctf.humans.join('\n')}
 `,
   ])
   const expires = new Date(Date.now() + 365 * 864e5).toISOString()
@@ -198,6 +216,8 @@ ${pages
       site.pgp.fingerprint ? `Encryption: ${site.url}${site.pgp.publicKeyPath}` : '',
       'Preferred-Languages: en',
       `Canonical: ${site.url}/.well-known/security.txt`,
+      '',
+      ...eggs.ctf.security,
     ]
       .filter(Boolean)
       .join('\n') + '\n',

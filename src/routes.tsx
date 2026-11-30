@@ -19,6 +19,8 @@ import { Now } from '@/pages/Now'
 import { Community } from '@/pages/Community'
 import { Contact } from '@/pages/Contact'
 import { Colophon } from '@/pages/Colophon'
+import { Flag } from '@/pages/Flag'
+import { HireMe } from '@/pages/HireMe'
 import type { pages } from '@/routes-list'
 
 const staticPages: Record<Exclude<(typeof pages)[number], 'terminal'>, ReactElement> = {
@@ -61,6 +63,9 @@ export const routes: RouteRecord[] = [
         const load = workshopBody(w.slug)
         return <WorkshopPage workshop={w} Body={load ? await load() : undefined} />
       }),
+      // Hidden easter-egg pages (noindex, not in nav or sitemap)
+      { path: 'flag', element: <Flag /> },
+      { path: 'hire-me', element: <HireMe /> },
       // Prerendered so hosts can serve it as the 404 page (emitted as dist/404.html).
       { path: '404', element: <NotFound /> },
       { path: '*', element: <NotFound /> },
