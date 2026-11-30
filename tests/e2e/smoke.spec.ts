@@ -48,3 +48,20 @@ test('theme toggle switches and persists', async ({ page }) => {
   await page.reload()
   await expect(html).toHaveClass(wasDark ? /^(?!.*dark)/ : /dark/)
 })
+
+test('home renders every dashboard module from /data', async ({ page }) => {
+  await page.goto('/')
+  for (const name of [
+    /SELECTED_PROJECTS/,
+    /RECENT WRITING/,
+    /SPEAKING/,
+    /RESOURCES/,
+    /COMMUNITY/,
+    /DIGITAL_GARDEN/,
+    /SKILLS/,
+    /~\/NOW/,
+    /hiring for 2027/,
+  ])
+    await expect(page.getByRole('heading', { name })).toBeVisible()
+  await expect(page.locator('section[aria-labelledby="projects-h"] li')).toHaveCount(3)
+})

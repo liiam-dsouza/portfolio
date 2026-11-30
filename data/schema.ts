@@ -93,6 +93,7 @@ export const communityRoleSchema = z.object({
 export const skillGroupSchema = z.object({
   name: z.string(),
   skills: z.array(z.object({ name: z.string(), featured: z.boolean().optional() })).min(1),
+  draft: z.boolean().optional(),
 })
 
 /* ---------- speaking.ts ---------- */
@@ -218,6 +219,7 @@ export const gardenSchema = z.object({
   draft: z.boolean().optional(),
 })
 
+export type Social = z.infer<typeof socialSchema>
 export type Site = z.infer<typeof siteSchema>
 export type About = z.infer<typeof aboutSchema>
 export type CommunityRole = z.infer<typeof communityRoleSchema>

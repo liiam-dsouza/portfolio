@@ -35,7 +35,7 @@ const byDateDesc = <T extends { date: string }>(a: T, b: T) => b.date.localeComp
 export const site = validate(s.siteSchema, siteRaw, 'data/site.ts')
 export const about = validate(s.aboutSchema, aboutRaw, 'data/about.ts')
 export const community = visible(validate(s.communityRoleSchema.array(), communityRaw, 'data/community.ts'))
-export const skills = validate(s.skillGroupSchema.array(), skillsRaw, 'data/skills.ts')
+export const skills = visible(validate(s.skillGroupSchema.array(), skillsRaw, 'data/skills.ts'))
 export const talks = visible(validate(s.talkSchema.array(), speakingRaw, 'data/speaking.ts')).sort(byDateDesc)
 export const workshops = visible(validate(s.workshopSchema.array(), workshopsRaw, 'data/workshops.ts'))
 export const uses = validate(s.usesGroupSchema.array(), usesRaw, 'data/uses.ts')

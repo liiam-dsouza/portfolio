@@ -145,6 +145,12 @@
   a {
     text-underline-offset: 0.2em;
   }
+  /* Show code as typed: no `=>` → ⇒ ligatures */
+  pre,
+  code,
+  kbd {
+    font-variant-ligatures: none;
+  }
 }
 
 @utility prose-body {

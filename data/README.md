@@ -147,7 +147,7 @@ The page body (P3) goes in `data/workshops/<slug>.mdx`. Files go in `public/reso
 - [ ] CV at `public/liam-dsouza-cv.pdf`, then set `site.cv`
 - [ ] Transparent B&W cutout photo (replaces `src/assets/hero-placeholder.*`)
 - [ ] Confirm social handles and the open-to-work status badge
-- [ ] Real skills in `skills.ts` (the current list is a SAMPLE starter)
+- [ ] Real skills in `skills.ts` (the current list is a SAMPLE starter; groups are `draft: true` so the matrix is hidden in production until you confirm)
 - [ ] Bio, timeline, education in `about.ts`
 - [ ] Projects. Candidates: JARVIS n8n voice assistant, Lanius rocketry, UAV ground control dashboard, homelab + dotfiles, headless Pi audio build
 - [ ] Posts, talks, workshops (+ files in `public/resources/`), garden snippets

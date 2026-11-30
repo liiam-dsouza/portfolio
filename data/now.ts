@@ -7,6 +7,5 @@ export default {
   entries: [
     { label: 'STUDYING', text: 'Final year of Software Engineering at QUT.' },
     { label: 'BUILDING', text: 'This site (v2), in the open.' },
-    { label: 'TODO', text: '[SAMPLE] Add a real "now" entry in data/now.ts.' },
   ],
 } satisfies z.input<typeof s.nowSchema>
