@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { SampleBadge } from '@/components/Section'
 import { ShareButton } from '@/components/ShareButton'
+import { SocialIcon } from '@/components/SocialIcon'
 import { mdxComponents } from '@/components/mdx'
 import { pad } from '@/components/cards/ProjectCard'
 
@@ -47,14 +48,15 @@ export function ProjectPage({ project: p, Body }: Props) {
               <SampleBadge draft={p.draft} />
             </div>
             {p.repo && (
-              <a
-                href={p.repo}
-                target="_blank"
-                rel="noopener"
-                className="inline-flex items-center gap-1 border-b-2 border-accent pb-0.5 text-xs font-bold hover:text-accent"
-              >
-                OPEN_REPOSITORY <ArrowUpRight className="size-3.5 text-accent" aria-hidden />
-              </a>
+              <Button asChild variant="outline" size="sm">
+                <a href={p.repo} target="_blank" rel="noopener">
+                  {/* GitHub mark for GitHub repos, a generic arrow for GitLab/Codeberg/etc. */}
+                  {new URL(p.repo).hostname.endsWith('github.com') && (
+                    <SocialIcon id="github" className="size-4" />
+                  )}
+                  OPEN_REPOSITORY <ArrowUpRight className="text-accent" aria-hidden />
+                </a>
+              </Button>
             )}
           </div>
           <h1 className="mt-5 text-h1 font-bold">{p.title}</h1>
