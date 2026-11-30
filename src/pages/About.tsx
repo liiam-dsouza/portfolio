@@ -2,12 +2,13 @@ import { Link } from 'react-router-dom'
 import { about, community, skills } from '@data'
 import { Seo, personLd } from '@/components/Seo'
 import { Page, PageHeader } from '@/components/PageHeader'
-import { SectionHeader, dotDate } from '@/components/Section'
+import { SampleBadge, SectionHeader, dotDate } from '@/components/Section'
 import { Photo } from '@/components/cards/Photo'
 import { CommunityGrid } from '@/components/cards/CommunityGrid'
 import { SkillsGrid, skillsLegend } from '@/components/cards/SkillsGrid'
 import { CvButton } from '@/components/CvButton'
 
+// end: null = ongoing (NOW); end omitted = a one-off (just the year)
 const year = (iso?: string | null) => (iso ? iso.slice(0, 4) : 'NOW')
 
 export function About() {
@@ -28,8 +29,8 @@ export function About() {
           {about.highlights.length > 0 && (
             <ul className="mt-8 space-y-2 text-sm">
               {about.highlights.map((h) => (
-                <li key={h} className="border-l-3 border-accent bg-surface-accent px-3 py-2 font-bold">
-                  {h}
+                <li key={h.text} className="border-l-3 border-accent bg-surface-accent px-3 py-2 font-bold">
+                  {h.text} <SampleBadge draft={h.draft} />
                 </li>
               ))}
             </ul>
@@ -49,11 +50,20 @@ export function About() {
               <li key={t.title + t.start} className="relative py-4 pl-6">
                 <span aria-hidden className="absolute top-6 -left-[5px] size-2 bg-accent" />
                 <p className="text-xs font-bold text-muted">
-                  {year(t.start)} — {year(t.end)} // {t.kind.toUpperCase()}
+                  {year(t.start)}
+                  {t.end !== undefined && ` — ${year(t.end)}`} // {t.kind.toUpperCase()}
                 </p>
                 <h3 className="mt-1 font-bold">
-                  {t.title} <span className="text-muted">@ {t.org}</span>
+                  {t.url ? (
+                    <a href={t.url} target="_blank" rel="noopener" className="hover:text-accent">
+                      {t.title}
+                    </a>
+                  ) : (
+                    t.title
+                  )}{' '}
+                  <span className="text-muted">@ {t.org}</span>
                 </h3>
+                <SampleBadge draft={t.draft} />
                 {t.summary && <p className="mt-1 max-w-[68ch] font-sans text-muted">{t.summary}</p>}
               </li>
             ))}
@@ -71,6 +81,7 @@ export function About() {
                   {dotDate(e.start)} — {e.end ? dotDate(e.end) : 'NOW'}
                 </p>
                 <h3 className="mt-2 font-bold">{e.qualification}</h3>
+                <SampleBadge draft={e.draft} />
                 <p className="text-sm text-muted">{e.institution}</p>
                 {e.notes && <p className="mt-2 text-sm">{e.notes}</p>}
               </li>

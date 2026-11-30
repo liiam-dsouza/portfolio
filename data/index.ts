@@ -41,7 +41,13 @@ const byDateDesc = <T extends { date: string }>(a: T, b: T) => b.date.localeComp
 
 // `checking ?` is statically false in production client bundles, which drops zod entirely.
 export const site = checking ? validate(s.siteSchema, siteRaw, 'data/site.ts') : (siteRaw as s.Site)
-export const about = checking ? validate(s.aboutSchema, aboutRaw, 'data/about.ts') : (aboutRaw as s.About)
+const aboutData = checking ? validate(s.aboutSchema, aboutRaw, 'data/about.ts') : (aboutRaw as s.About)
+export const about = {
+  ...aboutData,
+  timeline: visible(aboutData.timeline),
+  education: visible(aboutData.education),
+  highlights: visible(aboutData.highlights),
+}
 export const community = visible(
   checking
     ? validate(s.communityRoleSchema.array(), communityRaw, 'data/community.ts')
@@ -60,9 +66,9 @@ export const workshops = visible(
     ? validate(s.workshopSchema.array(), workshopsRaw, 'data/workshops.ts')
     : (workshopsRaw as s.Workshop[]),
 )
-export const uses = checking
-  ? validate(s.usesGroupSchema.array(), usesRaw, 'data/uses.ts')
-  : (usesRaw as s.UsesGroup[])
+export const uses = visible(
+  checking ? validate(s.usesGroupSchema.array(), usesRaw, 'data/uses.ts') : (usesRaw as s.UsesGroup[]),
+)
 export const now = checking ? validate(s.nowSchema, nowRaw, 'data/now.ts') : (nowRaw as s.Now)
 export const terminal = checking
   ? validate(s.terminalSchema, terminalRaw, 'data/terminal.ts')

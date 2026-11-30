@@ -33,7 +33,7 @@ export function buildFs(): FsDir {
         `# ${site.name}`,
         '',
         ...about.bio,
-        ...(about.highlights.length ? ['', ...about.highlights.map((h) => `- ${h}`)] : []),
+        ...(about.highlights.length ? ['', ...about.highlights.map((h) => `- ${h.text}`)] : []),
         ...(community.length ? ['', '## community', ...community.map((c) => `- ${c.role}, ${c.org}`)] : []),
       ],
       '/about',

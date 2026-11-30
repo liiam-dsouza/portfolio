@@ -59,6 +59,7 @@ export const timelineItemSchema = z.object({
   kind: z.enum(['work', 'wil', 'community', 'education', 'award', 'other']),
   summary: z.string().optional(),
   url: url.optional(),
+  draft: z.boolean().optional(),
 })
 
 export const aboutSchema = z.object({
@@ -72,9 +73,11 @@ export const aboutSchema = z.object({
       start: isoDate,
       end: isoDate.optional(),
       notes: z.string().optional(),
+      draft: z.boolean().optional(),
     }),
   ),
-  highlights: z.array(z.string()),
+  /** Short facts shown as accent callouts on /about. */
+  highlights: z.array(z.object({ text: z.string(), draft: z.boolean().optional() })),
 })
 
 /* ---------- community.ts ---------- */
@@ -142,6 +145,7 @@ export const workshopSchema = z.object({
 export const usesGroupSchema = z.object({
   name: z.string(),
   items: z.array(z.object({ name: z.string(), note: z.string().optional(), url: url.optional() })),
+  draft: z.boolean().optional(),
 })
 
 /* ---------- now.ts ---------- */

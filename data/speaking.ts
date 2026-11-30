@@ -9,6 +9,12 @@ export default [
     date: '2026-08-12',
     location: 'Brisbane',
     role: 'Speaker',
+    abstract: 'SAMPLE abstract: two or three sentences on what the talk covered and who it was for.',
+    image: {
+      src: '/images/sample-talk.svg',
+      alt: 'Placeholder for a stage photo',
+      caption: 'STAGE_ARCHIVE // SAMPLE',
+    },
     slides: '/resources/sample-slides.pdf',
     recording: 'https://example.com/recording',
     featured: true,

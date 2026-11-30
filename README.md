@@ -22,6 +22,10 @@ pnpm dev            # http://localhost:5173 (drafts/SAMPLE entries visible)
 | `pnpm test`                                   | Vitest unit tests                                                                                                                                |
 | `pnpm e2e`                                    | Playwright smoke test (builds with samples, every route, light and dark, desktop and mobile). First run: `pnpm exec playwright install chromium` |
 
+## Using the site
+
+[`GUIDE.md`](GUIDE.md) covers every feature (projects, writing, garden, about, terminal, palette, boot, easter eggs, the CTF) and what to edit for each.
+
 ## Adding content
 
 All content and configuration lives in [`/data`](data/README.md), so you never need to touch `src/`. Invalid content fails the build with the file and field named.

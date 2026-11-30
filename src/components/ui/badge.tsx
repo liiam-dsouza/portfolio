@@ -13,7 +13,7 @@ const badgeVariants = cva(
         accent: 'border-accent text-accent',
         outline: 'border-border-strong text-ink',
         muted: 'border-border-subtle text-muted',
-        sample: 'border-dashed border-[#b45309] text-[#b45309] dark:border-[#fbbf24] dark:text-[#fbbf24]',
+        sample: 'border-dashed border-[#92400e] text-[#92400e] dark:border-[#fbbf24] dark:text-[#fbbf24]',
       },
     },
     defaultVariants: { variant: 'default' },

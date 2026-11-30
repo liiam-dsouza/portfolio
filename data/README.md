@@ -122,6 +122,26 @@ The page body (P3) goes in `data/workshops/<slug>.mdx`. Files go in `public/reso
 },
 ```
 
+## Add to your about page: `data/about.ts`
+
+```ts
+highlights: [{ text: 'Won X at Y (2026)' }],
+timeline: [
+  // kind: work | wil | community | education | award | other
+  // end: null = ongoing ("— NOW"); leave end out for a one-off (just the year)
+  { start: '2026-07-01', end: null, title: 'Software Engineer (WIL)', org: 'Company', kind: 'wil', summary: 'One line.', url: 'https://…' },
+],
+education: [
+  { institution: 'Queensland University of Technology', qualification: 'Bachelor of …', start: '2023-02-01', end: '2027-12-01', notes: 'optional' },
+],
+```
+
+## Add to /uses: `data/uses.ts`
+
+```ts
+{ name: 'Hardware', items: [{ name: 'Raspberry Pi 4', note: 'homelab node', url: 'https://…' }] },
+```
+
 ## Add a community role: entry in `data/community.ts`
 
 ```ts
@@ -152,7 +172,9 @@ The page body (P3) goes in `data/workshops/<slug>.mdx`. Files go in `public/reso
 - [ ] Projects. Candidates: JARVIS n8n voice assistant, Lanius rocketry, UAV ground control dashboard, homelab + dotfiles, headless Pi audio build
 - [ ] Posts, talks, workshops (+ files in `public/resources/`), garden snippets
 - [ ] Community role dates, summaries and links
-- [ ] Delete every `[SAMPLE]` entry
+- [ ] Timeline (incl. WIL placement), education and highlights in `about.ts` (SAMPLE entries show what each looks like)
+- [ ] Uses groups in `uses.ts`; delete the sample community role and `public/images/sample-talk.svg`
+- [ ] Delete every `[SAMPLE]` entry (`grep -rn "SAMPLE\|TODO(Liam)" data/`)
 
 ## Add a terminal command: `data/terminal.ts`
 

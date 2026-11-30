@@ -13,9 +13,47 @@ export default {
     alt: "Black-and-white photo of Liam D'Souza in a suit",
     placeholder: true,
   },
-  // TODO(Liam): add timeline entries (incl. your Work Integrated Learning placement) with real dates.
-  timeline: [],
-  // TODO(Liam): confirm degree title and start date.
-  education: [],
-  highlights: [],
+  // TODO(Liam): replace the SAMPLE entries (draft: true = dev/preview only) with real ones and drop `draft`.
+  // kind: work | wil | community | education | award | other. end: null = current.
+  timeline: [
+    {
+      start: '2026-07-01',
+      end: null,
+      title: '[SAMPLE] Work Integrated Learning placement',
+      org: 'Example Company',
+      kind: 'wil',
+      summary: 'SAMPLE: one sentence on what you built and what you learned.',
+      draft: true,
+    },
+    {
+      start: '2025-03-01',
+      end: '2025-11-30',
+      title: '[SAMPLE] Software engineering intern',
+      org: 'Example Org',
+      kind: 'work',
+      summary: 'SAMPLE: a role with an end date, to show the range format.',
+      url: 'https://example.com',
+      draft: true,
+    },
+    {
+      start: '2024-08-01',
+      title: '[SAMPLE] Hackathon win',
+      org: 'Example Hackathon',
+      kind: 'award',
+      draft: true,
+    },
+  ],
+  education: [
+    {
+      institution: 'Queensland University of Technology',
+      qualification: '[SAMPLE] Bachelor of Engineering (Software)',
+      start: '2023-02-01',
+      end: '2027-12-01',
+      notes: 'SAMPLE: confirm the degree title and dates, then remove draft.',
+      draft: true,
+    },
+  ],
+  highlights: [
+    { text: '[SAMPLE] A one-line highlight, e.g. an award or a number you are proud of.', draft: true },
+  ],
 } satisfies z.input<typeof s.aboutSchema>
