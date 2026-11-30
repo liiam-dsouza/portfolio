@@ -1,0 +1,18 @@
+---
+title: '[SAMPLE] Debounce in five lines'
+date: 2026-11-02
+tags: [sample, typescript]
+language: ts
+kind: snippet
+preview: |
+  const debounce = (fn, ms) => {
+    let t
+    return (...a) => {
+      clearTimeout(t)
+      t = setTimeout(() => fn(...a), ms)
+    }
+  }
+draft: true
+---
+
+Sample snippet. TODO(Liam) replace.

@@ -1,0 +1,191 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/jetbrains-mono';
+@import '@fontsource-variable/inter';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Brand tokens (BRIEF §3.2). Edit here to retheme. */
+:root {
+  --bg: #ffffff;
+  --surface: #f6f6f8;
+  --surface-accent: #eef0ff;
+  --ink: #0a0a0a;
+  --muted: #5b6070;
+  --border-strong: #0a0a0a;
+  --border-subtle: #d8dae2;
+  --accent: #0000ff;
+  /* Text on an accent fill: white on #0000FF = 8.6:1 */
+  --on-accent: #ffffff;
+  --code-bg: #141414;
+  --shadow-hard: 4px 4px 0 var(--ink);
+  --shadow-hard-lg: 6px 6px 0 var(--ink);
+
+  --font-mono-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-sans-family: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  /* shadcn variable names, aliased to brand tokens */
+  --radius: 0rem;
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--bg);
+  --card-foreground: var(--ink);
+  --popover: var(--bg);
+  --popover-foreground: var(--ink);
+  --primary: var(--accent);
+  --primary-foreground: var(--on-accent);
+  --secondary: var(--surface);
+  --secondary-foreground: var(--ink);
+  --muted-foreground: var(--muted);
+  --accent-foreground: var(--ink);
+  --destructive: #c00020;
+  --border: var(--border-subtle);
+  --input: var(--border-strong);
+  --ring: var(--accent);
+}
+
+.dark {
+  --bg: #0a0a0a;
+  --surface: #111113;
+  --surface-accent: #14142b;
+  --ink: #f4f4f5;
+  --muted: #a0a5b5;
+  --border-strong: #f4f4f5;
+  --border-subtle: #2a2a32;
+  --accent: #7070ff;
+  /* White on #7070FF is only ~3.9:1, so fills use near-black text (~5.1:1). */
+  --on-accent: #0a0a0a;
+  --code-bg: #0f0f12;
+  --destructive: #ff6b7d;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-accent: var(--surface-accent);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-border-strong: var(--border-strong);
+  --color-border-subtle: var(--border-subtle);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-code-bg: var(--code-bg);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: 0;
+  --radius-md: 0;
+  --radius-lg: 0;
+  --radius-xl: 0;
+
+  --font-mono: var(--font-mono-family);
+  --font-sans: var(--font-sans-family);
+
+  --shadow-hard: var(--shadow-hard);
+  --shadow-hard-lg: var(--shadow-hard-lg);
+
+  /* Fluid type scale */
+  --text-display: clamp(2.25rem, 1.4rem + 3.6vw, 4.5rem);
+  --text-display--line-height: 1.05;
+  --text-display--letter-spacing: -0.03em;
+  --text-h1: clamp(1.75rem, 1.3rem + 1.8vw, 2.75rem);
+  --text-h1--line-height: 1.1;
+  --text-h1--letter-spacing: -0.02em;
+  --text-h2: clamp(1.25rem, 1.05rem + 0.8vw, 1.75rem);
+  --text-h2--line-height: 1.2;
+  --text-h2--letter-spacing: -0.01em;
+  --text-prose: clamp(1.0625rem, 1rem + 0.25vw, 1.125rem);
+  --text-prose--line-height: 1.7;
+}
+
+@layer base {
+  * {
+    border-color: var(--border-subtle);
+  }
+  html {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-mono-family);
+    -webkit-font-smoothing: antialiased;
+    scrollbar-gutter: stable;
+  }
+  body {
+    background: var(--bg);
+    min-height: 100dvh;
+  }
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 0.2em;
+  }
+}
+
+@utility prose-body {
+  font-family: var(--font-sans-family);
+  font-size: var(--text-prose);
+  line-height: 1.7;
+  max-width: 68ch;
+}
+
+/* Hard-shadow lift (§3.3). Static when motion is reduced or effects are off. */
+@utility lift {
+  transition:
+    transform 150ms ease-out,
+    box-shadow 150ms ease-out;
+  &:hover,
+  &:focus-within {
+    transform: translate(-2px, -2px);
+    box-shadow: var(--shadow-hard-lg);
+  }
+}
+
+@utility caret {
+  &::after {
+    content: '▮';
+    margin-left: 0.15em;
+    color: var(--accent);
+    animation: caret-blink 1.06s steps(1) infinite;
+  }
+}
+
+@keyframes caret-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+html[data-effects='off'] *,
+html[data-effects='off'] *::before,
+html[data-effects='off'] *::after {
+  animation: none !important;
+  transition: none !important;
+}

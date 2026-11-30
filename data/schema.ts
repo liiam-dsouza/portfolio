@@ -1,0 +1,234 @@
+/**
+ * Zod schemas for everything in /data. Every data module and every MDX
+ * frontmatter block is validated by `data/index.ts` at build time; an invalid
+ * entry fails the build with the file path and field name.
+ */
+import { z } from 'zod'
+
+const isoDate = z.iso.date({ message: 'must be an ISO date like 2026-04-14' })
+const path = z.string().startsWith('/', { message: 'must be a site path starting with /' })
+const url = z.url()
+const href = z.union([url, path])
+
+/* ---------- site.ts ---------- */
+export const socialSchema = z.object({
+  id: z.enum(['linkedin', 'github', 'instagram', 'x', 'mastodon', 'bluesky', 'youtube']),
+  url,
+  /** Shown text, e.g. "/liiam-dsouza". */
+  handle: z.string(),
+})
+
+export const navItemSchema = z.object({ label: z.string(), to: path })
+
+export const siteSchema = z.object({
+  name: z.string(),
+  handle: z.string(),
+  domain: z.string(),
+  url,
+  tagline: z.string(),
+  description: z.string(),
+  email: z.email(),
+  /** null until supplied: footer hides the item in production. */
+  pgp: z.object({
+    fingerprint: z
+      .string()
+      .regex(/^[0-9A-F ]{40,50}$/i, 'must be a 40-hex-char fingerprint')
+      .nullable(),
+    publicKeyPath: path,
+  }),
+  socials: z.array(socialSchema),
+  status: z.object({ enabled: z.boolean(), label: z.string() }),
+  /** null until supplied: CV buttons hide in production. */
+  cv: path.nullable(),
+  repo: url.optional(),
+  nav: z.array(navItemSchema),
+  analytics: z.object({ provider: z.enum(['plausible', 'umami']).nullable(), domain: z.string().optional() }),
+  seo: z.object({ titleTemplate: z.string(), ogImage: path.optional() }),
+  theme: z.object({ default: z.enum(['system', 'light', 'dark']) }),
+  cta: z.object({ heading: z.string(), body: z.string() }),
+})
+
+/* ---------- about.ts ---------- */
+export const timelineItemSchema = z.object({
+  start: isoDate,
+  end: isoDate.nullable().optional(),
+  title: z.string(),
+  org: z.string(),
+  kind: z.enum(['work', 'wil', 'community', 'education', 'award', 'other']),
+  summary: z.string().optional(),
+  url: url.optional(),
+})
+
+export const aboutSchema = z.object({
+  bio: z.array(z.string()).min(1),
+  photo: z.object({ src: z.string(), alt: z.string(), placeholder: z.boolean().default(false) }).optional(),
+  timeline: z.array(timelineItemSchema),
+  education: z.array(
+    z.object({
+      institution: z.string(),
+      qualification: z.string(),
+      start: isoDate,
+      end: isoDate.optional(),
+      notes: z.string().optional(),
+    }),
+  ),
+  highlights: z.array(z.string()),
+})
+
+/* ---------- community.ts ---------- */
+export const communityRoleSchema = z.object({
+  org: z.string(),
+  role: z.string(),
+  /** Short code shown on the tile, e.g. "ACS_QLD_EPC". */
+  code: z.string(),
+  start: isoDate.optional(),
+  end: isoDate.nullable().optional(),
+  summary: z.string().optional(),
+  url: url.optional(),
+  featured: z.boolean().optional(),
+  draft: z.boolean().optional(),
+})
+
+/* ---------- skills.ts ---------- */
+export const skillGroupSchema = z.object({
+  name: z.string(),
+  skills: z.array(z.object({ name: z.string(), featured: z.boolean().optional() })).min(1),
+})
+
+/* ---------- speaking.ts ---------- */
+export const linkSchema = z.object({ label: z.string(), href })
+
+export const talkSchema = z.object({
+  event: z.string(),
+  talkTitle: z.string(),
+  date: isoDate,
+  location: z.string().optional(),
+  role: z.enum(['Speaker', 'Panelist', 'MC', 'Host']),
+  abstract: z.string().optional(),
+  image: z.object({ src: z.string(), alt: z.string(), caption: z.string().optional() }).optional(),
+  slides: href.optional(),
+  recording: href.optional(),
+  links: z.array(linkSchema).optional(),
+  featured: z.boolean().optional(),
+  draft: z.boolean().optional(),
+})
+
+/* ---------- workshops.ts ---------- */
+export const resourceSchema = z.object({
+  label: z.string(),
+  path: href,
+  type: z.enum(['pdf', 'zip', 'repo', 'link']),
+  size: z.string().optional(),
+})
+
+export const workshopSchema = z.object({
+  slug: z.string().regex(/^[a-z0-9-]+$/, 'slug must be kebab-case'),
+  title: z.string(),
+  summary: z.string(),
+  date: isoDate.optional(),
+  audience: z.string().optional(),
+  duration: z.string().optional(),
+  level: z.enum(['beginner', 'intermediate', 'advanced']).optional(),
+  topics: z.array(z.string()),
+  resources: z.array(resourceSchema),
+  featured: z.boolean().optional(),
+  draft: z.boolean().optional(),
+})
+
+/* ---------- uses.ts ---------- */
+export const usesGroupSchema = z.object({
+  name: z.string(),
+  items: z.array(z.object({ name: z.string(), note: z.string().optional(), url: url.optional() })),
+})
+
+/* ---------- now.ts ---------- */
+export const nowSchema = z.object({
+  lastUpdated: isoDate,
+  entries: z.array(z.object({ label: z.string(), text: z.string() })),
+})
+
+/* ---------- terminal.ts / eggs.ts / boot.ts (filled out in P4/P5) ---------- */
+export const terminalSchema = z.object({
+  prompt: z.string(),
+  motd: z.array(z.string()),
+  /** Lines cycled by the home terminal strip. */
+  whoami: z.array(z.string()).min(1),
+  fortunes: z.array(z.string()),
+  aliases: z.record(z.string(), z.string()),
+})
+
+export const eggsSchema = z.object({
+  notFound: z.object({ heading: z.string(), hint: z.string() }),
+  blurTitle: z.string(),
+})
+
+export const bootSchema = z.object({
+  lines: z.array(
+    z.object({
+      text: z.string(),
+      status: z.enum(['ok', 'pending', 'info']),
+      delayMs: z.number().int().min(0),
+    }),
+  ),
+})
+
+/* ---------- MDX frontmatter ---------- */
+export const projectSchema = z.object({
+  title: z.string(),
+  summary: z.string(),
+  /** Longer card text; falls back to summary. */
+  description: z.string().optional(),
+  date: isoDate,
+  status: z.string().optional(),
+  specNo: z.string().optional(),
+  featured: z.boolean().optional(),
+  order: z.number().optional(),
+  coreMetric: z.object({ label: z.string(), value: z.string() }).optional(),
+  tech: z.array(z.string()),
+  repo: url.optional(),
+  demo: url.optional(),
+  tags: z.array(z.string()),
+  cover: z.string().optional(),
+  role: z.string().optional(),
+  team: z.string().optional(),
+  draft: z.boolean().optional(),
+})
+
+export const postSchema = z.object({
+  title: z.string(),
+  summary: z.string(),
+  date: isoDate,
+  updated: isoDate.optional(),
+  tags: z.array(z.string()),
+  cover: z.string().optional(),
+  draft: z.boolean().optional(),
+  canonicalUrl: url.optional(),
+})
+
+export const gardenSchema = z.object({
+  title: z.string(),
+  date: isoDate,
+  tags: z.array(z.string()),
+  language: z.string().optional(),
+  kind: z.enum(['snippet', 'experiment', 'til']),
+  /** Short code shown on cards (extension to the brief's schema). */
+  preview: z.string().optional(),
+  demo: url.optional(),
+  repo: url.optional(),
+  draft: z.boolean().optional(),
+})
+
+export type Site = z.infer<typeof siteSchema>
+export type About = z.infer<typeof aboutSchema>
+export type CommunityRole = z.infer<typeof communityRoleSchema>
+export type SkillGroup = z.infer<typeof skillGroupSchema>
+export type Talk = z.infer<typeof talkSchema>
+export type Workshop = z.infer<typeof workshopSchema>
+export type UsesGroup = z.infer<typeof usesGroupSchema>
+export type Now = z.infer<typeof nowSchema>
+export type Terminal = z.infer<typeof terminalSchema>
+export type Eggs = z.infer<typeof eggsSchema>
+export type Boot = z.infer<typeof bootSchema>
+export type ProjectMeta = z.infer<typeof projectSchema>
+export type PostMeta = z.infer<typeof postSchema>
+export type GardenMeta = z.infer<typeof gardenSchema>

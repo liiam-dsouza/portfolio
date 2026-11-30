@@ -1,0 +1,8 @@
+dist
+pnpm-lock.yaml
+assets
+BRIEF.md
+*.mdx
+.vite-react-ssg-temp
+playwright-report
+test-results
