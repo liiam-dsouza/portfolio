@@ -17,6 +17,10 @@
   /* Text on an accent fill: white on #0000FF = 8.6:1 */
   --on-accent: #ffffff;
   --code-bg: #141414;
+  /* Code/terminal blocks are dark in both themes */
+  --code-fg: #e6e6e6;
+  --code-muted: #9a9aa5;
+  --code-accent: #8a8aff;
   --shadow-hard: 4px 4px 0 var(--ink);
   --shadow-hard-lg: 6px 6px 0 var(--ink);
 
@@ -69,6 +73,9 @@
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-code-bg: var(--code-bg);
+  --color-code-fg: var(--code-fg);
+  --color-code-muted: var(--code-muted);
+  --color-code-accent: var(--code-accent);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -163,7 +170,7 @@
   &::after {
     content: '▮';
     margin-left: 0.15em;
-    color: var(--accent);
+    color: var(--caret-color, var(--accent));
     animation: caret-blink 1.06s steps(1) infinite;
   }
 }

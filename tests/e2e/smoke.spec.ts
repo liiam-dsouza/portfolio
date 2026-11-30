@@ -13,8 +13,38 @@ for (const scheme of ['light', 'dark'] as const) {
         await page.goto(path)
         await expect(page.locator('h1').first()).toBeVisible()
         await expect(page.locator('html')).toHaveClass(scheme === 'dark' ? /dark/ : /^(?!.*dark)/)
-        expect(errors).toEqual([])
+        // The missing-path document itself is served with status 404, which Chrome logs.
+        const expected = path === '/does-not-exist' ? [/status of 404/] : []
+        expect(errors.filter((e) => !expected.some((r) => r.test(e)))).toEqual([])
       })
     }
   })
 }
+
+test('404 suggests close routes', async ({ page }) => {
+  await page.goto('/projetcs')
+  await expect(page.getByText('bash: /projetcs: No such file or directory')).toBeVisible()
+  await expect(page.getByRole('link', { name: /→ \/projects/ })).toBeVisible()
+})
+
+test('footer email is click-to-copy with COPIED ✓ and aria-live', async ({ page, context, browserName }) => {
+  test.skip(browserName !== 'chromium')
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.goto('/')
+  const btn = page.getByRole('contentinfo').getByRole('button', { name: /SSH:/ })
+  await btn.click()
+  await expect(page.getByRole('contentinfo').getByRole('button', { name: 'COPIED ✓' })).toBeVisible()
+  await expect(page.getByText('Email address copied to clipboard')).toBeAttached()
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('hello@liamdsouza.com')
+  await expect(btn).toHaveText(/SSH:/, { timeout: 3000 })
+})
+
+test('theme toggle switches and persists', async ({ page }) => {
+  await page.goto('/')
+  const html = page.locator('html')
+  const wasDark = ((await html.getAttribute('class')) ?? '').includes('dark')
+  await page.getByRole('button', { name: /Switch to (light|dark) theme/ }).click()
+  await expect(html).toHaveClass(wasDark ? /^(?!.*dark)/ : /dark/)
+  await page.reload()
+  await expect(html).toHaveClass(wasDark ? /^(?!.*dark)/ : /dark/)
+})

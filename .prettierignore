@@ -6,3 +6,4 @@ BRIEF.md
 .vite-react-ssg-temp
 playwright-report
 test-results
+src/components/Logo.tsx
