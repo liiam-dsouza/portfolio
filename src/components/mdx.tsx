@@ -22,6 +22,8 @@ function Pre({ className, ...props }: ComponentProps<'pre'>) {
       </button>
       <pre
         ref={ref}
+        // Scrollable regions must be keyboard-focusable (WCAG 2.1.1)
+        tabIndex={0}
         className={cn(className, 'overflow-x-auto p-4 pt-10 font-mono sm:pt-4 sm:pr-28')}
         {...props}
       />

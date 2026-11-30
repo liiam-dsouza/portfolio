@@ -2,6 +2,7 @@
  * Runs after prerendering (ssgOptions.onFinished): feeds, sitemap, humans/security.txt and one
  * OG image per page (satori → resvg). Reads the same /data the site does.
  */
+import { createHash } from 'node:crypto'
 import { mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -221,6 +222,47 @@ ${eggs.ctf.humans.join('\n')}
     ]
       .filter(Boolean)
       .join('\n') + '\n',
+  ])
+
+  // Security headers (§11) for Cloudflare Pages / Netlify. Every inline <script> on every page is
+  // hashed into script-src, so no 'unsafe-inline' for scripts. JSON-LD isn't executed, so it's exempt.
+  const hashes = new Set<string>()
+  for (const f of walk(dist).filter((f) => f.endsWith('.html')))
+    for (const m of readFileSync(f, 'utf8').matchAll(/<script(?![^>]*\bsrc=)([^>]*)>([\s\S]*?)<\/script>/g))
+      if (!/application\/ld\+json/.test(m[1]!))
+        hashes.add(`'sha256-${createHash('sha256').update(m[2]!).digest('base64')}'`)
+  const csp = [
+    "default-src 'self'",
+    `script-src 'self' ${[...hashes].sort().join(' ')}`,
+    // React/motion set inline style attributes; stylesheets themselves are self-hosted.
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data:",
+    "font-src 'self' data:", // Vite inlines small font subsets
+    "media-src 'self'",
+    "connect-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    'upgrade-insecure-requests',
+  ].join('; ')
+  out.push([
+    '_headers',
+    `/*
+  Content-Security-Policy: ${csp}
+  X-Content-Type-Options: nosniff
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()
+  Strict-Transport-Security: max-age=63072000; includeSubDomains
+  Cross-Origin-Opener-Policy: same-origin
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/boot/*
+  Cache-Control: public, max-age=604800
+`,
   ])
 
   for (const [file, body] of out) {

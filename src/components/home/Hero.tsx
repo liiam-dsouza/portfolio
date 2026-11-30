@@ -51,7 +51,7 @@ export function Hero() {
           </div>
         </div>
 
-        <Photo priority className="max-h-[26rem] sm:max-h-[32rem] lg:max-h-[38rem]" />
+        <Photo priority className="h-[26rem] sm:h-[32rem] lg:h-[38rem]" />
       </div>
     </section>
   )

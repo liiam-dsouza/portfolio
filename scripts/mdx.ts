@@ -48,10 +48,42 @@ const langs: BundledLanguage[] = [
 const highlighter = await createHighlighter({ themes: Object.values(shikiThemes), langs })
 const loaded = new Set(highlighter.getLoadedLanguages())
 
+/* WCAG AA on a transparent block (§3.2): Latte is tuned for its #eff1f5 base, and some hues drop below
+   4.5:1 on our white page. Darken just those (same hue) until they pass. Mocha already passes on #0A0A0A. */
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!
+}
+export const contrastOnWhite = (hex: string) => 1.05 / (luminance(hex) + 0.05)
+function darkenToAA(hex: string) {
+  let [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  let out = hex
+  while (contrastOnWhite(out) < 4.5) {
+    ;[r, g, b] = [r!, g!, b!].map((c) => Math.max(0, Math.floor(c * 0.96)))
+    out = '#' + [r, g, b].map((c) => c!.toString(16).padStart(2, '0')).join('')
+  }
+  return out
+}
+const latte = highlighter.getTheme(shikiThemes.light)
+const latteColors = new Set(
+  [latte.fg, ...latte.settings.map((s) => s.settings.foreground)].filter((c): c is string =>
+    /^#[0-9a-f]{6}$/i.test(c ?? ''),
+  ),
+)
+export const colorReplacements = {
+  [shikiThemes.light]: Object.fromEntries(
+    [...latteColors].filter((c) => contrastOnWhite(c) < 4.5).map((c) => [c.toLowerCase(), darkenToAA(c)]),
+  ),
+}
+
 export function highlight(code: string, lang = 'text') {
   return highlighter.codeToHtml(code.trimEnd(), {
     lang: loaded.has(lang) ? lang : 'text',
     themes: shikiThemes,
+    colorReplacements,
     defaultColor: false, // colours come from --shiki-light / --shiki-dark (see globals.css)
   })
 }
@@ -101,7 +133,7 @@ export function mdxPlugin(): Plugin {
       [
         rehypeShikiFromHighlighter,
         highlighter,
-        { themes: shikiThemes, defaultColor: false, fallbackLanguage: 'text' },
+        { themes: shikiThemes, colorReplacements, defaultColor: false, fallbackLanguage: 'text' },
       ],
       rehypeHeadingIds,
     ],

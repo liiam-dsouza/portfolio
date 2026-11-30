@@ -25,11 +25,21 @@ function changelog() {
 
 const r = (p: string) => fileURLToPath(new URL(p, import.meta.url))
 
-/** `vite preview` falls back to index.html for unknown paths; static hosts serve 404.html. Match the hosts. */
+/**
+ * Make `vite preview` behave like the static hosts: serve 404.html for unknown paths, and apply the
+ * generated `_headers` (CSP etc.) so e2e tests catch CSP violations. HSTS/upgrade are skipped on http.
+ */
 const preview404: Plugin = {
   name: 'preview-404',
   configurePreviewServer(server) {
+    const headersFile = r('./dist/_headers')
+    const headers = existsSync(headersFile)
+      ? [...(readFileSync(headersFile, 'utf8').split(/\n\n/)[0] ?? '').matchAll(/^\s+([\w-]+): (.+)$/gm)]
+          .filter(([, k]) => k !== 'Strict-Transport-Security')
+          .map(([, k, v]) => [k!, v!.replace('; upgrade-insecure-requests', '')] as const)
+      : []
     server.middlewares.use((req, res, next) => {
+      for (const [k, v] of headers) res.setHeader(k, v)
       const path = (req.url ?? '/').split('?')[0]!.replace(/\/$/, '')
       if (!path || path.includes('.') || existsSync(r(`./dist${path}.html`))) return next()
       res.statusCode = 404
@@ -54,9 +64,14 @@ export default defineConfig({
     ],
   },
   // SOURCEMAP=1 for bundle analysis
-  build: { sourcemap: process.env.SOURCEMAP === '1' },
+  build: {
+    sourcemap: process.env.SOURCEMAP === '1',
+    // Keep fonts as files: inlined base64 subsets bloat the render-blocking stylesheet.
+    assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined),
+  },
   ssgOptions: {
     dirStyle: 'flat',
+    beastiesOptions: false,
     formatting: 'none',
     // Helmet injects tags at the top of <head>; charset must come first.
     onPageRendered: (_route, html) =>

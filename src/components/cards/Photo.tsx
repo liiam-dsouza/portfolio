@@ -1,3 +1,4 @@
+import { Head } from 'vite-react-ssg'
 import { about } from '@data'
 import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
@@ -11,6 +12,12 @@ export function Photo({ className, priority }: { className?: string; priority?: 
   if (!photo) return null
   return (
     <figure className="relative mx-auto w-fit lg:mr-0">
+      {priority && (
+        // LCP image on the home page: start fetching before the stylesheet is parsed.
+        <Head>
+          <link rel="preload" as="image" type="image/avif" href={avif} fetchPriority="high" />
+        </Head>
+      )}
       <picture>
         <source srcSet={avif} type="image/avif" />
         <source srcSet={webp} type="image/webp" />
@@ -20,9 +27,12 @@ export function Photo({ className, priority }: { className?: string; priority?: 
           width={660}
           height={1030}
           fetchPriority={priority ? 'high' : undefined}
-          loading={priority ? undefined : 'lazy'}
           decoding="async"
-          className={cn('block h-auto w-auto max-w-full dark:border-2 dark:border-border-strong', className)}
+          // Callers pass an explicit height; width follows the 660×1030 ratio, so space is reserved before load (no CLS).
+          className={cn(
+            'block w-auto max-w-full object-contain dark:border-2 dark:border-border-strong',
+            className,
+          )}
         />
       </picture>
       {photo.placeholder && import.meta.env.DEV && (

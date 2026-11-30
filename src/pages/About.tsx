@@ -38,7 +38,7 @@ export function About() {
             <CvButton variant="outline" />
           </div>
         </div>
-        <Photo className="max-h-[30rem]" />
+        <Photo className="h-[24rem] sm:h-[30rem]" />
       </section>
 
       {about.timeline.length > 0 && (
