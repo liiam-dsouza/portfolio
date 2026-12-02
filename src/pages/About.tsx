@@ -7,9 +7,7 @@ import { Photo } from '@/components/cards/Photo'
 import { CommunityGrid } from '@/components/cards/CommunityGrid'
 import { SkillsGrid, skillsLegend } from '@/components/cards/SkillsGrid'
 import { CvButton } from '@/components/CvButton'
-
-// end: null = ongoing (NOW); end omitted = a one-off (just the year)
-const year = (iso?: string | null) => (iso ? iso.slice(0, 4) : 'NOW')
+import { yearRange } from '@/lib/dates'
 
 export function About() {
   // Number only the sections that render
@@ -50,8 +48,7 @@ export function About() {
               <li key={t.title + t.start} className="relative py-4 pl-6">
                 <span aria-hidden className="absolute top-6 -left-[5px] size-2 bg-accent" />
                 <p className="text-xs font-bold text-muted">
-                  {year(t.start)}
-                  {t.end !== undefined && ` — ${year(t.end)}`} // {t.kind.toUpperCase()}
+                  {yearRange(t.start, t.end)} // {t.kind.toUpperCase()}
                 </p>
                 <h3 className="mt-1 font-bold">
                   {t.url ? (

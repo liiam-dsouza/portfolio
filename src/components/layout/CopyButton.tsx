@@ -16,11 +16,13 @@ export function CopyButton({ value, what, children, className }: Props) {
             type="button"
             onClick={() => copy(value)}
             className={cn(
-              'cursor-copy transition-colors hover:text-accent focus-visible:text-accent',
+              'inline-grid cursor-copy transition-colors hover:text-accent focus-visible:text-accent',
               className,
             )}
           >
-            {copied ? 'COPIED ✓' : children}
+            {/* Both labels share one grid cell so the width never changes (no reflow/wrap jump). */}
+            <span className={cn('col-start-1 row-start-1', copied && 'invisible')}>{children}</span>
+            <span className={cn('col-start-1 row-start-1', !copied && 'invisible')}>COPIED ✓</span>
           </button>
         </TooltipTrigger>
         <TooltipContent>click to copy</TooltipContent>

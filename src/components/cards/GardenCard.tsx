@@ -5,7 +5,7 @@ import { SampleBadge, dotDate } from '@/components/Section'
 
 export function GardenCard({ g }: { g: GardenEntry }) {
   return (
-    <li className="lift relative flex flex-col border-2 border-border-strong">
+    <li className="lift relative flex min-w-0 flex-col border-2 border-border-strong">
       <div className="flex flex-wrap items-center gap-2 px-4 pt-4">
         <Badge variant="outline">{g.kind}</Badge>
         {g.language && <Badge variant="muted">{g.language}</Badge>}

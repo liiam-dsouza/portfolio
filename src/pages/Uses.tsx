@@ -6,8 +6,12 @@ import { SampleBadge, SectionHeader } from '@/components/Section'
 export function Uses() {
   return (
     <Page>
-      <Seo title="Uses" description="Liam D'Souza's hardware, terminal, editor, dotfiles and homelab." />
-      <PageHeader path="/uses" title="Uses" intro="Hardware, terminal, editor, dotfiles and homelab." />
+      <Seo title="Uses" description="The hardware, software and learning resources Liam D'Souza uses." />
+      <PageHeader
+        path="/uses"
+        title="Uses"
+        intro="The hardware and software I use every day, and the resources I keep learning from."
+      />
       {uses.length === 0 ? (
         <p className="mt-10 text-muted">// inventory coming soon.</p>
       ) : (

@@ -2,6 +2,16 @@
 @import '@fontsource-variable/jetbrains-mono';
 @import '@fontsource-variable/inter';
 
+/* JetBrains Mono's web subsets have no box-drawing/block glyphs (U+2500–259F). Borrow them from the
+   system monospace font, which draws them edge to edge, instead of a random proportional fallback. */
+@font-face {
+  font-family: 'Box Glyphs';
+  src:
+    local('Menlo'), local('SF Mono'), local('Consolas'), local('DejaVu Sans Mono'), local('Droid Sans Mono'),
+    local('Liberation Mono'), local('Courier New');
+  unicode-range: U+2500-259F;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* Brand tokens (BRIEF §3.2). Edit here to retheme. */
@@ -25,7 +35,7 @@
   --shadow-hard: 4px 4px 0 var(--ink);
   --shadow-hard-lg: 6px 6px 0 var(--ink);
 
-  --font-mono-family: 'JetBrains Mono Variable', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono-family: 'JetBrains Mono Variable', 'Box Glyphs', ui-monospace, SFMono-Regular, Menlo, monospace;
   --font-sans-family: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
 
   /* shadcn variable names, aliased to brand tokens */
@@ -373,6 +383,43 @@ html[data-alt] .shiki span {
 }
 html[data-alt] body {
   text-shadow: 0 0 2px color-mix(in srgb, var(--ink) 45%, transparent);
+}
+/* "Hacker" block cursor. Links and inputs keep their own cursors. */
+html[data-alt='phosphor'] {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='18'%3E%3Crect width='10' height='18' fill='%2339ff7a' fill-opacity='.8'/%3E%3C/svg%3E")
+      0 0,
+    auto;
+}
+html[data-alt='amber'] {
+  cursor:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='18'%3E%3Crect width='10' height='18' fill='%23ffb000' fill-opacity='.8'/%3E%3C/svg%3E")
+      0 0,
+    auto;
+}
+
+/* Photo hover glitch: a short RGB-split jitter, once per hover. Moves, never flashes. */
+.glitch:hover img {
+  animation: glitch 360ms steps(1) 1;
+}
+@keyframes glitch {
+  0%,
+  100% {
+    transform: none;
+    filter: none;
+  }
+  25% {
+    transform: translate(-3px, 1px);
+    filter: drop-shadow(3px 0 var(--accent));
+  }
+  50% {
+    transform: translate(3px, -1px);
+    filter: drop-shadow(-3px 0 var(--accent));
+  }
+  75% {
+    transform: translate(-1px, 0);
+    filter: drop-shadow(2px 0 var(--accent));
+  }
 }
 
 /* ---------- Theme-switch CRT flicker: one dim + scanline sweep, well under 3 flashes/s ---------- */

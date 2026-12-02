@@ -1,8 +1,15 @@
 import { now } from '@data'
 import { Seo } from '@/components/Seo'
 import { Page, PageHeader } from '@/components/PageHeader'
+import { daysSince } from '@/lib/dates'
+import { useHydrated } from '@/lib/useHydrated'
+
+/** Past this, the page admits it might be out of date. */
+const STALE_DAYS = 90
 
 export function Now() {
+  // Days are counted in the visitor's browser, so a static build never shows a frozen "today".
+  const days = useHydrated() ? daysSince(now.lastUpdated) : null
   return (
     <Page>
       <Seo title="Now" description="What Liam D'Souza is focused on right now." />
@@ -13,6 +20,13 @@ export function Now() {
         meta={
           <>
             LAST_UPDATED: <time dateTime={now.lastUpdated}>{now.lastUpdated}</time>
+            {days !== null && (
+              <>
+                {' '}
+                // {days === 0 ? 'TODAY' : `${days}D AGO`}
+                {days > STALE_DAYS && <span className="ml-2 border-2 border-border-strong px-1">STALE?</span>}
+              </>
+            )}
           </>
         }
       />

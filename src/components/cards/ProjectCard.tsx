@@ -7,7 +7,7 @@ export const pad = (n: number) => String(n).padStart(2, '0')
 
 export function ProjectCard({ p, n }: { p: Project; n: number }) {
   return (
-    <li className="lift flex flex-col border-2 border-border-strong bg-bg p-6">
+    <li className="lift flex min-w-0 flex-col border-2 border-border-strong bg-bg p-6">
       <div className="flex items-start justify-between gap-4">
         <h3 className="text-xl font-bold tracking-tight uppercase">{p.title}</h3>
         <span className="text-sm font-bold text-muted">{pad(n)}</span>
