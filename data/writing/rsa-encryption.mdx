@@ -1,0 +1,140 @@
+---
+title: 'RSA Encryption & Shor''s Algorithm'
+summary: 'A case study I wrote in my first year of uni on RSA encryption and Shor''s algorithm, kept as written, followed by what I''d correct today, a worked example you can follow by hand, and where post-quantum cryptography is heading.'
+date: 2023-06-04
+updated: 2026-12-01
+type: case-study
+tags: [security]
+---
+
+This case study was written during my first year of engineering as part of my early exploration into cryptography and secure systems.
+At the time, it represented my foundational understanding of RSA encryption, the mathematical principles behind it, and its role in modern computing.
+While my technical depth has evolved since then, this work captures an important point in my learning journey and the ideas that first sparked my interest in secure and trustworthy technology.
+
+I’ve chosen to include this case study on my website as both an archive and a reflection.
+Looking back on early academic work provides useful context for how my thinking has developed over time, and highlights the progression from foundational theory to more applied and human-centred approaches to technology.
+It also serves as a reminder that meaningful technical growth is built on curiosity, iteration, and a willingness to learn from early work.
+
+<Callout label="HOW TO READ THIS">The case study below is exactly as I wrote it in 2023, mistakes included. At the end, [Looking back from 2026](#looking-back-from-2026) corrects what I got wrong, works through RSA with small numbers you can check by hand, and explains what has changed in the quantum threat since.</Callout>
+
+---
+
+## 1. Motivation
+
+The Rivest-Shamir-Adleman (RSA) encryption algorithm is an asymmetric encryption algorithm
+widely used across the internet in many products and services. Asymmetric encryption works on a
+private key – public key encryption system.
+
+A person sending data over the internet would encrypt the data with their public key before sending
+it off, and it can then be decrypted using the receiver’s private key. It is used in messaging services
+that use end-to-end encryption such as Facebook Messenger, iMessage and WhattsApp. This case
+study will look at the underlying computational algorithm responsible for RSA encryption – the
+current standard for data encryption on the internet.
+
+Put simply, the motivation for the RSA encryption algorithm is ensuring the integrity of data being
+sent over the internet.
+
+## 2. Materials
+
+In this scenario, the ‘materials’ being used in this algorithm is anything a user is sending that
+they would want to be encrypting. For demonstration purposes, as it is generally easier, it will be
+assumed they are sending a short string of text, as if they were messaging someone on Facebook
+Messenger.
+
+## 3. Method
+
+The implementation of the RSA encryption algorithm relies heavily on modular arithmetic, Euler’s
+theorem and Euler’s totient function. To generate the public and private keys used to encrypt and
+decrypt information, a user would use the following process.
+
+1. The receiver chooses 2 large prime numbers, p and q. Their product n = pq will be half of
+their public key.
+2. The reciever then calculates (pq)=(p−1)(q−1) and chooses a number, e, which is relatively
+prime to (pq). This number e is a number which is relatively prime to (pq), and is most
+commonly 2^16 + 1 = 65537, however it could technically be as small as 3. It makes up the
+second half of their public key.
+3. The receiver would then calculate the modular inverse, called d, of e. This value d would be
+their private key - which they would use to decrypt messages they receive.
+4. Lastly the receiver would distribute both parts of their public key, n and e, so people can
+use it to encrypt messages to send to them. However, they would keep their private key, d, a
+secret and not share it with anyone. (Brilliant, n.d.)
+
+Currently RSA is the standard for encrypting information on the internet as it is very hard to find
+the prime factors of a very large prime number. Standard lengths of RSA keys are generally around
+2048 bits for a high-strength key (IBM, 2021). Using classical computing methods available today,
+it would take approximately 300 trillion years to break a 2048-bit encryptiion.
+
+MIT mathematician Peter Shor developed Shor’s algorithm for factoring large numbers in 1994, a
+theoretical quantum algorithm which would be capable of breaking an RSA encryption in a matter
+of hours.
+
+---
+
+## Looking back from 2026
+
+Reading this again a few years later, the core idea holds up: RSA's security rests on how hard it is to factor large numbers, and Shor's algorithm is a real long-term threat to it. But a few details are wrong, and it stops before explaining how encryption actually works. Here's what I'd fix, and what I'd add.
+
+### What I got wrong
+
+- **Which key encrypts.** I wrote that the sender encrypts with *their* public key. It's the **receiver's** public key: anyone can lock a message with it, but only the receiver's private key can unlock it.
+- **Messaging apps.** Messenger, iMessage and WhatsApp don't use RSA for their end-to-end encryption. WhatsApp and Signal use the Signal Protocol, built on elliptic-curve key exchange, and Signal and iMessage have since added post-quantum protection (more on that below).
+- **Integrity vs confidentiality.** Encryption protects **confidentiality** (only the right person can read the message). **Integrity and authenticity** (proving a message wasn't changed and really came from you) come from RSA *signatures*, a related use of the same maths.
+- **What's hard to factor.** I wrote that it's hard to find "the prime factors of a very large prime number". A prime number's only factors are 1 and itself. What's hard is factoring the **product of two large primes**, n = p × q, back into p and q.
+- **A missing symbol.** In step 2, "(pq)=(p−1)(q−1)" should read **φ(n) = (p−1)(q−1)**. The φ is Euler's totient, and it got lost somewhere between the original report and this page.
+- **"Hours" needs a big asterisk.** Shor's algorithm *could* factor RSA keys quickly, but only on a large, error-corrected quantum computer, which doesn't exist yet. The "300 trillion years" figure for classical computers is a popular estimate rather than a precise one. The real takeaway is that factoring a 2048-bit key classically is far out of reach: the largest RSA challenge number ever factored, RSA-250 (829 bits), took about 2,700 CPU core-years in 2020.
+
+### RSA by hand, with small numbers
+
+Real keys use primes hundreds of digits long, but the steps are identical with small ones. You can follow every line of this on a calculator.
+
+**1. Make the keys**
+
+- Pick two primes: **p = 61** and **q = 53**.
+- Multiply them: **n = 61 × 53 = 3233**. This is public.
+- Compute the totient: **φ(n) = (61 − 1) × (53 − 1) = 60 × 52 = 3120**. This stays secret.
+- Choose a public exponent **e = 17**, which shares no factors with 3120.
+- Find the private exponent **d**, the number where (e × d) leaves a remainder of 1 when divided by φ(n): **d = 2753**, because 17 × 2753 = 46,801 = 15 × 3120 + 1.
+
+The public key is **(n = 3233, e = 17)**. The private key is **d = 2753**.
+
+**2. Encrypt.** To send the message **m = 65**, compute c = m^e mod n:
+
+```text
+c = 65^17 mod 3233 = 2790
+```
+
+**3. Decrypt.** Only the private key gets the message back, with m = c^d mod n:
+
+```text
+m = 2790^2753 mod 3233 = 65
+```
+
+**4. Sign.** Run it the other way around for a signature. Using the *private* key, 65^2753 mod 3233 = **588**. Anyone with the public key can check it: 588^17 mod 3233 = **65**, so the signature must have come from whoever holds d.
+
+The security is in step 1. Anyone who can factor n = 3233 back into 61 × 53 can compute φ(n) and then d. With 3233 that takes seconds. With a 2048-bit n, no classical computer can.
+
+<Callout label="DON'T USE THIS">This is "textbook" RSA, for understanding only. Real systems add randomised padding (such as OAEP) before encrypting, because textbook RSA leaks information: the same message always produces the same ciphertext. Always use a well-tested library, never your own implementation.</Callout>
+
+### How RSA is used now
+
+RSA is rarely used to encrypt messages directly any more. It's slow, so in practice it protects small things: proving identity with signatures (for example, in the certificates that put the padlock in your browser), and historically, wrapping a temporary key that a fast symmetric cipher like AES then uses for the actual data. The latest version of the protocol behind HTTPS, TLS 1.3, dropped RSA for key exchange altogether, but RSA signatures in certificates are still everywhere.
+
+### The quantum threat, updated
+
+When I wrote this, estimates said breaking a 2048-bit RSA key with Shor's algorithm would need around 20 million noisy qubits. In 2025, Google researcher Craig Gidney published a new estimate: **fewer than a million noisy qubits, running for under a week**. That's still far beyond any quantum computer built so far, but the target keeps getting closer as algorithms improve.
+
+There's also a reason to act before such a machine exists: **"harvest now, decrypt later"**. An attacker can record encrypted traffic today and decrypt it years from now, so anything that needs to stay secret for a long time is already at risk.
+
+The response is **post-quantum cryptography**: algorithms based on maths problems that quantum computers aren't known to speed up.
+
+- In **2024**, the US standards body NIST published the first post-quantum standards: **ML-KEM** for key exchange and **ML-DSA** and **SLH-DSA** for signatures.
+- **Signal** and **iMessage** have already added post-quantum protection to their encryption.
+- Here in Australia, the **Australian Signals Directorate** recommends that organisations stop using traditional public-key cryptography, including RSA, by the **end of 2030**, and move to post-quantum algorithms.
+
+So the question I was circling in 2023, "what happens to RSA when quantum computers arrive?", now has an answer: the world is replacing it, and for Australian organisations the deadline is about four years away.
+
+### Further reading
+
+- [How to factor 2048 bit RSA integers with less than a million noisy qubits](https://arxiv.org/abs/2505.15917), Craig Gidney (2025)
+- [Planning for post-quantum cryptography](https://www.cyber.gov.au/business-government/secure-design/planning-for-post-quantum-cryptography), Australian Signals Directorate
+- [Post-quantum cryptography standards](https://csrc.nist.gov/projects/post-quantum-cryptography), NIST

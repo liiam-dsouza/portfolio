@@ -1,0 +1,408 @@
+<!doctype html>
+<!--
+  Pokédex frontend for the "Build a Pokédex AI agent with n8n" workshop.
+  Open this file in a browser, paste your n8n webhook URL, and ask a question.
+  It sends  POST {"message": "..."}  to the webhook and draws whatever the agent returns.
+  No build step and no libraries. Everything is in this one file.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pokédex Agent</title>
+    <style>
+      :root {
+        --shell: #dc0a2d;
+        --shell-dark: #a3071f;
+        --screen: #e6f4ea;
+        --screen-ink: #10301c;
+        --ink: #111;
+        --muted: #5b6070;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        padding: 16px;
+        background: #2b2b33;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        color: var(--ink);
+      }
+      .dex {
+        width: min(760px, 100%);
+        background: var(--shell);
+        border: 4px solid var(--ink);
+        border-radius: 18px 18px 18px 60px;
+        box-shadow: 8px 8px 0 var(--ink);
+        padding: 20px;
+      }
+      .top {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-bottom: 16px;
+      }
+      .lens {
+        width: 54px;
+        height: 54px;
+        border-radius: 50%;
+        background: radial-gradient(circle at 35% 35%, #9fe7ff, #1f8fd1 60%, #0b4f7a);
+        border: 4px solid #fff;
+        outline: 3px solid var(--ink);
+      }
+      .light {
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid var(--ink);
+      }
+      .light.r {
+        background: #ff4d4d;
+      }
+      .light.y {
+        background: #ffd84d;
+      }
+      .light.g {
+        background: #4dd96b;
+      }
+      .light.busy {
+        animation: blink 0.5s steps(1) infinite;
+      }
+      @keyframes blink {
+        50% {
+          opacity: 0.25;
+        }
+      }
+      h1 {
+        margin: 0 0 0 auto;
+        color: #fff;
+        font-size: 18px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+      .screen {
+        background: var(--screen);
+        color: var(--screen-ink);
+        border: 4px solid var(--ink);
+        border-radius: 8px;
+        min-height: 300px;
+        padding: 16px;
+        display: grid;
+        grid-template-columns: 180px 1fr;
+        gap: 16px;
+      }
+      .sprite {
+        background: #fff;
+        border: 3px solid var(--ink);
+        border-radius: 6px;
+        aspect-ratio: 1;
+        display: grid;
+        place-items: center;
+      }
+      .sprite img {
+        width: 90%;
+        image-rendering: pixelated;
+      }
+      .sprite .empty {
+        font-size: 56px;
+        opacity: 0.25;
+      }
+      .name {
+        font-size: 24px;
+        font-weight: 800;
+        text-transform: capitalize;
+        margin: 0;
+      }
+      .number {
+        color: var(--muted);
+        font-weight: 700;
+      }
+      .chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin: 8px 0;
+      }
+      .chip {
+        border: 2px solid var(--ink);
+        border-radius: 4px;
+        padding: 1px 8px;
+        font-size: 12px;
+        font-weight: 700;
+        text-transform: uppercase;
+        background: #fff;
+      }
+      .facts {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 2px 12px;
+        font-size: 13px;
+        margin: 8px 0;
+      }
+      .facts dt {
+        font-weight: 700;
+      }
+      .facts dd {
+        margin: 0;
+      }
+      .stat {
+        display: grid;
+        grid-template-columns: 110px 1fr 36px;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        text-transform: uppercase;
+      }
+      .bar {
+        height: 8px;
+        border: 2px solid var(--ink);
+        background: #fff;
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+        background: var(--screen-ink);
+      }
+      .reply {
+        grid-column: 1 / -1;
+        border-top: 3px dashed var(--screen-ink);
+        padding-top: 12px;
+        margin: 0;
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+      .error {
+        color: #9b0016;
+      }
+      form {
+        display: flex;
+        gap: 8px;
+        margin-top: 16px;
+      }
+      input {
+        flex: 1;
+        min-width: 0;
+        font: inherit;
+        padding: 10px 12px;
+        border: 3px solid var(--ink);
+        border-radius: 6px;
+      }
+      button {
+        font: inherit;
+        font-weight: 800;
+        padding: 10px 16px;
+        border: 3px solid var(--ink);
+        border-radius: 6px;
+        background: #ffd84d;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: wait;
+      }
+      .chipbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 10px;
+      }
+      .chipbar button {
+        font-size: 12px;
+        padding: 4px 8px;
+        background: #fff;
+      }
+      details {
+        margin-top: 14px;
+        color: #fff;
+        font-size: 13px;
+      }
+      details input {
+        width: 100%;
+        margin-top: 6px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 700;
+      }
+      :focus-visible {
+        outline: 3px solid #ffd84d;
+        outline-offset: 2px;
+      }
+      @media (max-width: 560px) {
+        .screen {
+          grid-template-columns: 1fr;
+        }
+        .sprite {
+          max-width: 180px;
+        }
+        form {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="dex">
+      <div class="top">
+        <div class="lens" aria-hidden="true"></div>
+        <span class="light r" id="busy" aria-hidden="true"></span>
+        <span class="light y" aria-hidden="true"></span>
+        <span class="light g" aria-hidden="true"></span>
+        <h1>Pokédex Agent</h1>
+      </div>
+
+      <section class="screen" id="screen" aria-live="polite">
+        <div class="sprite"><span class="empty" aria-hidden="true">?</span></div>
+        <div>
+          <p class="name">Ready</p>
+          <p>Ask about a Pokémon, a Poké Ball, a berry or a potion.</p>
+        </div>
+      </section>
+
+      <form id="ask">
+        <label for="q" hidden>Your question</label>
+        <input id="q" autocomplete="off" placeholder="e.g. Tell me about Pikachu" required />
+        <button id="send">ASK</button>
+      </form>
+      <div class="chipbar" aria-label="Example questions">
+        <button type="button">Tell me about Charizard</button>
+        <button type="button">What does a Great Ball do?</button>
+        <button type="button">What is an Oran Berry?</button>
+        <button type="button">How tall is Snorlax?</button>
+      </div>
+
+      <details id="settings">
+        <summary>Settings: n8n webhook URL</summary>
+        <label for="url">Paste the webhook URL from your n8n Webhook node</label>
+        <input id="url" placeholder="http://localhost:5678/webhook-test/pokedex" />
+      </details>
+    </main>
+
+    <script>
+      const $ = (id) => document.getElementById(id)
+      const KEY = 'pokedex-webhook-url'
+      try {
+        $('url').value = localStorage.getItem(KEY) || ''
+      } catch {}
+      if (!$('url').value) $('settings').open = true
+      $('url').addEventListener('change', () => {
+        try {
+          localStorage.setItem(KEY, $('url').value.trim())
+        } catch {}
+      })
+
+      // Build DOM safely: model output is only ever set as text, never as HTML.
+      function el(tag, attrs = {}, ...children) {
+        const node = document.createElement(tag)
+        for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v)
+        for (const c of children) if (c != null) node.append(c)
+        return node
+      }
+
+      // n8n can wrap the agent's answer in a few ways depending on node settings.
+      // Accept them all: {output:{...}}, [{output:...}], a JSON string, or plain text.
+      function unwrap(data) {
+        if (Array.isArray(data)) data = data[0]
+        if (data && typeof data === 'object' && 'output' in data) data = data.output
+        if (typeof data === 'string') {
+          const json = data.match(/\{[\s\S]*\}/)
+          if (json) {
+            try {
+              return JSON.parse(json[0])
+            } catch {}
+          }
+          return { reply: data }
+        }
+        return data && typeof data === 'object' ? data : { reply: String(data) }
+      }
+
+      function render(card) {
+        const screen = $('screen')
+        screen.replaceChildren()
+        const img =
+          typeof card.image === 'string' && /^https:\/\//.test(card.image)
+            ? el('img', { src: card.image, alt: card.name ? `Sprite of ${card.name}` : '' })
+            : el('span', { class: 'empty', 'aria-hidden': 'true' }, '?')
+        screen.append(el('div', { class: 'sprite' }, img))
+
+        const info = el('div')
+        if (card.name) {
+          info.append(el('p', { class: 'name' }, String(card.name).replace(/-/g, ' ')))
+          if (card.number) info.append(el('span', { class: 'number' }, `#${String(card.number).padStart(4, '0')}`))
+        }
+        const chips = [...(card.types || []), card.category].filter(Boolean)
+        if (chips.length) info.append(el('div', { class: 'chips' }, ...chips.map((t) => el('span', { class: 'chip' }, String(t)))))
+
+        const facts = el('dl', { class: 'facts' })
+        const fact = (k, v) => v && facts.append(el('dt', {}, k), el('dd', {}, String(v)))
+        fact('Height', card.height ? `${card.height} m` : '')
+        fact('Weight', card.weight ? `${card.weight} kg` : '')
+        fact('Abilities', (card.abilities || []).map((a) => String(a).replace(/-/g, ' ')).join(', '))
+        fact('Effect', card.effect)
+        if (facts.children.length) info.append(facts)
+
+        for (const s of card.stats || []) {
+          const value = Number(s.value) || 0
+          const bar = el('span')
+          bar.style.width = `${Math.min(100, (value / 200) * 100)}%`
+          info.append(el('div', { class: 'stat' }, el('span', {}, String(s.name)), el('div', { class: 'bar' }, bar), el('span', {}, String(value))))
+        }
+        screen.append(info)
+        if (card.reply) screen.append(el('p', { class: 'reply' }, String(card.reply)))
+      }
+
+      function showError(message) {
+        render({ reply: message })
+        $('screen').querySelector('.reply').classList.add('error')
+      }
+
+      async function ask(question) {
+        const url = $('url').value.trim()
+        if (!url) {
+          $('settings').open = true
+          $('url').focus()
+          return showError('Paste your n8n webhook URL in Settings first.')
+        }
+        $('send').disabled = true
+        $('busy').classList.add('busy')
+        try {
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: question }),
+          })
+          const text = await res.text()
+          if (!res.ok) throw new Error(`n8n replied ${res.status}: ${text.slice(0, 200)}`)
+          let data = text
+          try {
+            data = JSON.parse(text)
+          } catch {}
+          render(unwrap(data))
+        } catch (err) {
+          showError(
+            err instanceof TypeError
+              ? "Couldn't reach n8n. Is it running, and is the workflow listening (test URL) or active (production URL)?"
+              : err.message,
+          )
+        } finally {
+          $('send').disabled = false
+          $('busy').classList.remove('busy')
+        }
+      }
+
+      $('ask').addEventListener('submit', (e) => {
+        e.preventDefault()
+        ask($('q').value.trim())
+      })
+      for (const b of document.querySelectorAll('.chipbar button'))
+        b.addEventListener('click', () => {
+          $('q').value = b.textContent
+          ask(b.textContent)
+        })
+    </script>
+  </body>
+</html>

@@ -1,0 +1,39 @@
+---
+title: 'Building a Rocket Flight Simulator'
+summary: 'What it takes to simulate a high-power rocket flight, from thrust curves and drag to the questions that kept me up at night.'
+date: 2026-12-01
+type: deep-dive
+tags: [aerospace, software]
+draft: true
+---
+
+<Callout label="DRAFT OUTLINE">This is a planning outline, not a finished post. Fill in each section, delete the guidance bullets, remove every TODO(Liam), then delete `draft: true` from the frontmatter to publish.</Callout>
+
+## Why simulate at all
+
+- Safety, design decisions, predicting apogee and recovery.
+- Context: Flight Dynamics Lead, QUT Aerospace Society. TODO(Liam): confirm what you can share publicly.
+
+## The physics, simply
+
+- Forces: thrust, drag, gravity. Mass changing as propellant burns.
+- A diagram of the forces on the rocket in flight.
+
+## Building the simulator
+
+- Language and libraries. TODO(Liam): what did you use and why?
+- Integration method and time step, and why it matters.
+- Inputs: motor thrust curve, drag coefficient, mass properties.
+
+## Checking it is right
+
+- Comparing against existing tools (e.g. RASAero II, OpenRocket) or real flight data.
+- TODO(Liam): a results table, predicted vs actual.
+
+## What surprised me
+
+- TODO(Liam): the bug or modelling mistake that taught you the most.
+
+## Next steps
+
+- Six degrees of freedom, Monte Carlo dispersion, wind.

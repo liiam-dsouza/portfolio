@@ -1,0 +1,238 @@
+## What you'll build
+
+A **Pokédex you can talk to**. You type a question like *"Tell me about Charizard"* or *"What does a Great Ball do?"*, and an AI agent looks up the real answer from the free [PokéAPI](https://pokeapi.co), then the Pokédex shows the picture, types, stats or item effect.
+
+<Diagram
+  caption="FIG 01 // THE FINISHED POKÉDEX"
+  src="/images/workshops/pokedex-agent/pokedex.webp"
+  alt="A red Pokédex-style web page showing Charizard: its pixel sprite, number 6, Fire and Flying type badges, height, weight, abilities and stat bars, with a short answer underneath and a question box with example questions below."
+/>
+
+You won't write any code. The Pokédex page is ready-made, and you'll build the agent by connecting blocks in **n8n**, a visual workflow tool. The real lesson is **how the pieces talk to each other**: a web page, a webhook, an AI agent, an API and back again. Once you've seen it with Pokémon, the same pattern works for weather, bus times, your uni timetable or anything else with an API.
+
+**Time:** about 1 hour. **Level:** beginner, with no coding or AI experience needed.
+
+<Callout label="NEXT STEP">This is the short, beginner version. The [Docker MCP Toolkit & n8n AI Agents](/workshops/docker-n8n) workshop goes deeper, giving an agent tools through Docker's MCP Toolkit.</Callout>
+
+## How everything talks to each other
+
+This is the whole workshop on one page. Keep it in mind while you build:
+
+```text
+  Pokédex (web page)
+     │  1. POST {"message": "Tell me about Pikachu"}
+     ▼
+  n8n Webhook
+     │  2. passes the message on
+     ▼
+  AI Agent  ◀──────▶  AI model
+     │                3. "I need data: use get_pokemon"
+     │  4. GET pokeapi.co/api/v2/pokemon/pikachu
+     ▼
+  PokéAPI  ──▶  real data back to the agent
+     │
+     │  5. agent writes the answer as JSON
+     ▼
+  Respond to Webhook
+     │  6. {"name": "pikachu", "types": ["electric"], ...}
+     ▼
+  Pokédex draws the card
+```
+
+1. The **Pokédex** sends your question to a **webhook**: a URL that starts an n8n workflow whenever something sends it data.
+2. The webhook passes the message to the **AI Agent**.
+3. The agent asks the **AI model** what to do. The model decides it needs data, and picks a **tool**.
+4. The tool calls **PokéAPI**, a free public API full of Pokémon facts.
+5. The agent turns what it found into a fixed **JSON** shape (a structured format for data).
+6. **Respond to Webhook** sends that JSON back, and the Pokédex draws it.
+
+The key idea is that every arrow is just **data being passed in an agreed format**. The page and the agent never "know" about each other; they only agree on the shape of the message.
+
+## Before you start (about 10 minutes)
+
+**1. n8n, running on your computer.** Choose one:
+
+- **With Node.js** installed, run this in a terminal:
+
+```sh
+npx n8n
+```
+
+- **With Docker Desktop** instead:
+
+```sh
+docker volume create n8n_data
+docker run -it --rm --name n8n -p 5678:5678 -v n8n_data:/home/node/.n8n n8nio/n8n
+```
+
+Either way, open **[http://localhost:5678](http://localhost:5678)** and create the local owner account it asks for. It only exists on your computer.
+
+**2. An AI model.** The agent needs a model to think with:
+
+- **Easiest:** an API key from a hosted provider such as OpenAI, Anthropic or Google (Gemini). These are the most reliable at using tools. Usage may cost a few cents.
+- **Free and local:** [Ollama](https://ollama.com) with a tool-capable model, such as `ollama pull llama3.2`. Smaller local models are weaker at following the instructions in this workshop, so expect the occasional odd answer.
+
+**3. The Pokédex page.** Download **[the Pokédex (zip)](/resources/pokedex-agent-frontend.zip)**, unzip it, and double-click `pokedex.html` to open it in your browser. It's a single file with no installs.
+
+## Step 1: The webhook, the front door (5 min)
+
+In n8n, create a new workflow and add a **Webhook** node. Set:
+
+| Setting | Value |
+|---|---|
+| **HTTP Method** | `POST` |
+| **Path** | `pokedex` |
+| **Respond** | **Using 'Respond to Webhook' Node** |
+
+The node shows a **Test URL** and a **Production URL**. Copy the **Test URL** (it contains `webhook-test`), open the Pokédex's **Settings** and paste it in.
+
+<Callout label="WHAT'S HAPPENING">A webhook is a URL that waits for something to send it data. When the Pokédex sends a question, it arrives as JSON like `{"message": "Tell me about Pikachu"}`, which n8n makes available as `body.message`.</Callout>
+
+## Step 2: The AI Agent, the brain (10 min)
+
+Add an **AI Agent** node after the webhook.
+
+**Tell it where the question is.** Set the prompt source to **Define below**, then set **Prompt (User Message)** to this expression:
+
+```text
+{{ $json.body.message }}
+```
+
+**Give it instructions.** Under **Options**, add a **System Message**:
+
+```text
+You are a Pokédex. Answer questions about Pokémon and items (Poké Balls, berries, potions).
+Always look facts up with your tools. Never guess or make up stats.
+Use get_pokemon for Pokémon and get_item for items. Names are lowercase with hyphens,
+for example "mr-mime", "great-ball", "oran-berry".
+Fill in every field of the output. For a Pokémon, set kind to "pokemon"; for an item, set kind to "item".
+Use the image URL exactly as the tool returned it. Convert height and weight to metres and kilograms
+(the API gives decimetres and hectograms, so divide both by 10).
+If the question isn't about Pokémon, set kind to "none" and politely explain in reply.
+```
+
+**Connect a model.** In the agent's **Chat Model** slot, add your provider's chat model node (for example **OpenAI Chat Model**, or **Ollama Chat Model** with Base URL `http://localhost:11434`) and add your API key as a new credential.
+
+<Callout label="OLLAMA + DOCKER">If you run n8n in Docker and Ollama on your computer, use `http://host.docker.internal:11434` as the Base URL, because inside a container, `localhost` means the container itself.</Callout>
+
+## Step 3: The tools, the agent's hands (15 min)
+
+On its own, the model only knows what it learned in training, and it might invent stats. **Tools** let it fetch real data. You'll add two, both using the **HTTP Request** node in the agent's **Tool** slot.
+
+### Tool 1: `get_pokemon`
+
+Add an **HTTP Request** tool, rename it `get_pokemon`, and give it a description such as *"Look up a Pokémon by name. Returns its number, types, stats, abilities, height, weight and sprite image."* Then set:
+
+- **Method:** `GET`
+- **URL:**
+
+```text
+https://pokeapi.co/api/v2/pokemon/{{ $fromAI('name', 'The Pokémon name in lowercase, e.g. pikachu') }}
+```
+
+`$fromAI()` is the magic part: it lets the **AI model fill in that piece of the URL**. Ask about Charizard and the model writes `charizard` there.
+
+**Trim the response.** PokéAPI's Pokémon data is huge (over 300 KB, mostly every move it can learn), far too much for a model to read. Turn on **Optimize Response**, choose **JSON**, set **Include Fields** to **Selected**, and enter:
+
+```text
+id, name, height, weight, types, stats, abilities, sprites.front_default
+```
+
+That cuts it to about 1 KB, which is everything the Pokédex needs.
+
+### Tool 2: `get_item`
+
+Add a second **HTTP Request** tool named `get_item`, described as *"Look up an item by name: Poké Balls, berries, potions and more. Returns its category, effect and sprite image."*
+
+- **Method:** `GET`
+- **URL:**
+
+```text
+https://pokeapi.co/api/v2/item/{{ $fromAI('name', 'The item name in lowercase with hyphens, e.g. great-ball or oran-berry') }}
+```
+
+- **Optimize Response:** **JSON**, **Include Fields: Selected**:
+
+```text
+id, name, category, effect_entries, sprites.default
+```
+
+<Callout label="WHAT'S HAPPENING">The model never touches the internet. It decides *which* tool to call and *what name* to put in the URL; n8n makes the actual request and hands the result back. That split, where the model chooses and the tools act, is what makes something an *agent*.</Callout>
+
+## Step 4: Agree on the answer's shape (10 min)
+
+The Pokédex needs the answer in a predictable format so it knows where the name, picture and stats go. This agreement is called a **contract**.
+
+In the AI Agent node, turn on **Require Specific Output Format**, then connect a **Structured Output Parser** to the new output parser slot. Set it to build the schema **from a JSON example** and paste this:
+
+```json
+{
+  "reply": "Pikachu is an Electric-type Pokémon known for storing electricity in its cheeks.",
+  "kind": "pokemon",
+  "name": "pikachu",
+  "number": 25,
+  "image": "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png",
+  "types": ["electric"],
+  "stats": [{ "name": "hp", "value": 35 }, { "name": "speed", "value": 90 }],
+  "height": 0.4,
+  "weight": 6,
+  "abilities": ["static", "lightning-rod"],
+  "category": "",
+  "effect": ""
+}
+```
+
+For items, the agent fills in `category` and `effect` and leaves the Pokémon-only fields empty.
+
+## Step 5: Send the answer back (5 min)
+
+Add a **Respond to Webhook** node after the AI Agent and set **Respond With** to **First Incoming Item**. That sends the agent's structured answer straight back to whoever called the webhook: your Pokédex.
+
+Your finished workflow is four blocks in a row, with the model, tools and parser hanging under the agent:
+
+```text
+Webhook ──▶ AI Agent ──▶ Respond to Webhook
+              ├─ Chat Model
+              ├─ Tools: get_pokemon, get_item
+              └─ Output Parser: Structured Output Parser
+```
+
+**Save** the workflow.
+
+## Step 6: Try it! (10 min)
+
+1. In n8n, select **Listen for test event** on the Webhook node (or **Execute workflow**). n8n now waits for one request.
+2. In the Pokédex, select **Tell me about Charizard** (or type your own question).
+3. Watch the n8n canvas light up as each block runs, then watch the Pokédex draw the card.
+
+A test URL only handles **one** request each time you select *Listen for test event*, so select it again before each question. When you're happy, **activate/publish** the workflow and paste the **Production URL** into the Pokédex settings instead; it then answers every time, even with the n8n editor closed.
+
+Things to try:
+
+- *What does a Great Ball do?* and *What is an Oran Berry?* use the item tool.
+- *How tall is Snorlax?* shows the agent can answer a specific question, not just look things up.
+- *Who would win, Pikachu or Squirtle?* makes the agent call the tool **twice**. Check the execution to see it.
+- *What's the weather today?* tests whether it politely stays on topic.
+
+**See the conversation.** Open the workflow's **Executions** and click a run. In the AI Agent node you can see the model's tool calls: which tool, what name it chose, and the data that came back. This is the best way to understand (and debug) an agent.
+
+## Troubleshooting
+
+| Problem | What to check |
+|---|---|
+| Pokédex says *"Couldn't reach n8n"* | Is n8n running? For a test URL, did you select **Listen for test event** first? For a production URL, is the workflow active/published? |
+| `404` from n8n | The URL doesn't match: check the path is `pokedex` and you copied the right (test vs production) URL. |
+| The card is blank but there's a reply | The agent answered without the output parser's shape. Check **Require Specific Output Format** is on and the parser is connected. Smaller models also slip up here; try again or use a hosted model. |
+| Made-up stats | The model skipped its tools. Make the system message firmer, or use a stronger model. |
+| Tool error mentioning `404` | The model used a name PokéAPI doesn't know (e.g. `Mr. Mime` instead of `mr-mime`). Asking with the exact name usually fixes it. |
+| Error about the response being too large or too many tokens | **Optimize Response** isn't on for that tool, or its fields list is wrong. |
+| Browser console mentions **CORS** | In the Webhook node's options, check **Allowed Origins (CORS)** is `*` (the default). |
+
+## Where to go next
+
+- **Add a Pokédex description.** Add a third tool for `https://pokeapi.co/api/v2/pokemon-species/{name}`, which has the in-game flavour text (lots of languages, so trim it).
+- **Type matchups.** `https://pokeapi.co/api/v2/type/{name}` knows what each type is strong and weak against. Ask *"What beats a Water type?"*
+- **Swap the API.** Keep the same webhook, agent and response blocks, but point the tools at a different free API (weather, jokes, space launches) and change the contract. The Pokédex page is just one possible frontend.
+- **Go deeper.** The [Docker MCP Toolkit & n8n AI Agents](/workshops/docker-n8n) workshop shows a more powerful way to give agents tools.
+
+<Callout label="CREDITS">Pokémon data and sprites come from [PokéAPI](https://pokeapi.co), a free, community-run API. Please don't hammer it with requests. Pokémon and Pokémon names are trademarks of Nintendo, Creatures Inc. and GAME FREAK inc.; this workshop is an unofficial educational project.</Callout>

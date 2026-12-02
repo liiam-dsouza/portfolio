@@ -1,0 +1,196 @@
+---
+title: 'Penny'
+summary: 'AI money coach for the Westpac app, built in a 48-hour hackathon'
+description: 'A What-If Coach that turns a customer''s own transactions into plain-English answers, timely nudges and one-tap protection.'
+date: 2026-11-16
+status: 'HACKATHON // COMPLETED'
+specNo: 'SPEC-004'
+featured: true
+order: 4
+coreMetric:
+  label: TRUST
+  value: every number calculated by code and checked before the customer sees it
+tech: [TypeScript, React 19, Vite 8, Tailwind CSS 4, Fastify 5, Zod, Ollama, Gemma, Vitest, Puppeteer, Docker Compose]
+tags: [hackathon, ai, web, teamwork]
+role: Team Captain & Technical Lead
+team: 5-person team, Faculty of Science × Westpac hackathon
+repo: 'https://github.com/liiam-dsouza/westpac-penny'
+cover: '/images/projects/westpac-penny/hero.webp'
+---
+
+<Section n="1.0" title="Overview">
+The Faculty of Science ran a hackathon in partnership with Westpac, with one question: *how can AI reshape the way customers interact with their bank, and how banks deliver products and services?* Our team of five had 24 hours to build an answer and five minutes to pitch it.
+
+Banking apps are good at telling you what already happened and not much help with what to do next. Pie charts report the past, "spend less on dining" names no habit or amount, and the monthly summary lands after the money is gone. Language models can fix the *words*, but they're unreliable with arithmetic, and a coach that sometimes gets your balance wrong is worse than no coach.
+
+So we built **Penny**, a money coach that sits inside the Westpac app. She reads the customer's transaction history, finds their real habits and turns them into short, specific help, in a voice the customer picks.
+
+<Diagram
+  caption="FIG 01 // ONBOARDING, BANK HOME, ASK"
+  src="/images/projects/westpac-penny/hero.webp"
+  alt="Three phone screens. Onboarding: 'Meet Penny' with goal chips such as Eat out less and Saving for a car. Bank home: a 'Rent might not fit this week' alert with a button to move $140 from savings. Ask: an answer to 'hit 5% on eating out' with a bar chart going from 10.9% to 5% and a button to set aside $8.33 every Friday."
+/>
+
+- **Ask:** questions in plain English, such as *"Can I afford a used car in October if I halve my dining out?"*, get an answer about the customer's own numbers, a chart, a "How did you get this?" breakdown and a one-tap next step. A what-if slider recalculates the projection live.
+- **Nudge:** advice at the moment of action. Moving money on a Thursday? *"You usually spend about $15.52 on Uber Eats on Fridays. Want to set aside $16 now?"*
+- **Guard:** protection from your own patterns, not fraud. *"You often shop online late on Thursdays. Want to freeze your card until 7am?"* Rent still goes through, and one tap undoes it.
+- **Coach cards:** a cash-flow alert before rent, forgotten subscriptions that started as free trials, price rises and a payday plan.
+- **Your week in money:** a Wrapped-style seven-slide story with a quiz, one win, one pattern and one small next step.
+- **Four voices:** Straight Shooter, Hype Coach, Chill Mate or Drill Sergeant. Same numbers, different vibe.
+
+<Diagram
+  caption="FIG 02 // NUDGE, GUARD, PAYDAY PLAN, WEEKLY STORY"
+  src="/images/projects/westpac-penny/coach.webp"
+  alt="Four phone screens. Nudge: 'Friday is coming up' with a button to set aside $16. Guard: 'Freeze your card until 7am?', noting that rent and scheduled payments still go through. Payday plan: '$800 just landed' split into bills, car fund and spending money. Weekly story: a quiz asking how much was spent on eating out, with $24 marked correct."
+/>
+
+Every suggestion is opt-in, undoable and written to an activity log the customer can read. Penny suggests; the customer decides.
+</Section>
+
+<Section n="2.0" title="Architecture">
+The whole design hangs on one rule: **the model explains, it never calculates.**
+
+<Diagram caption="FIG 03 // ONE ASK, END TO END">
+```text
+ "Can I afford a car in October if I halve dining out?"
+        │
+        ▼
+ LLM: understand        question → one of six typed intents
+        │               (JSON-schema constrained output, closed list)
+        ▼
+ Engine: calculate      pure TypeScript, no AI, no I/O
+        │               habits · forecasts · goals · payday splits
+        ├──────────────────────────────► headline, chart, working
+        ▼                                (straight to the screen)
+ LLM: explain           verified facts → 2–3 sentences in the chosen voice
+        │
+        ▼
+ Validator              every number traceable? key facts present?
+        │               banned or borrowed phrases?
+   pass │   fail twice
+        ▼        └────► pre-written template from the same facts
+ Answer card
+```
+</Diagram>
+
+- **Web** (`apps/web`): React 19, Vite and Tailwind, styled as a bank app in a phone frame, with a demo panel to switch customers and trigger events, and a developer panel showing the parsed intent, raw model output and whether the fallback fired.
+- **API** (`apps/api`): Fastify, with the Ask pipeline, a provider interface for the model and per-customer demo state. Zod schemas are shared with the frontend.
+- **Engine** (`packages/analytics`): plain TypeScript that finds habits, projects balances, forecasts cash flow to payday and splits pay. No AI and no I/O, so it's fast and unit-testable.
+- **Model:** `gemma4:e2b` running locally through Ollama on the laptop GPU. Setting `LLM_PROVIDER=claude` swaps in the Anthropic API, so a bank could plug in its own approved model. With no model at all, a keyword parser and the templates take over, and only the wording gets plainer.
+- **Data:** three invented customers (Maya, 20, a uni student; Margaret, 71, retired; Robert, 42, with two kids), each with six months of seeded transactions. Day to day it looks random; underneath, each history hides deliberate patterns the engine has to find.
+</Section>
+
+<Section n="3.0" title="Decisions & trade-offs">
+<Decisions>
+  <Decision
+    n="3.1"
+    title="The model explains, it never calculates"
+    design="The LLM only parses the question into a typed intent and phrases facts the engine has already computed. The headline, chart and breakdown never pass through it."
+    rationale="Small models are fluent and bad at maths. Splitting the job means the numbers are as reliable as ordinary tested code, and the model can only make the wording worse, never the answer wrong."
+  />
+  <Decision
+    n="3.2"
+    title="Validate every sentence, fall back to a template"
+    design="Every number in the model's text must appear in the verified facts, required facts must be mentioned, and banned phrases fail the check. One retry, then a pre-written sentence built from the same facts."
+    rationale="A wrong balance in a banking app is a trust problem, not a cosmetic one. The fallback costs some personality on a bad run but guarantees nothing false reaches the customer."
+  />
+  <Decision
+    n="3.3"
+    title="Curate the coach cards instead of generating them"
+    design="Home-screen cards show the engine's text word for word, with a short, hand-written opener per voice ('Intel report, recruit.')."
+    rationale="When we let the small model rewrite cards, it kept true numbers but gave them false meanings, like 'saves you $13 each time' when $13 was the cost. Generating where it's safe and curating where it isn't is also a realistic pattern for a bank's compliance team."
+  />
+  <Decision
+    n="3.4"
+    title="Rule-based habits with a confidence threshold"
+    design="A habit is the same merchant, weekday and time of day across the last eight completed weeks. Confidence combines how often it appears with how consistent the amount is; only 70% or higher drives nudges, cards and Guard."
+    rationale="Rules are explainable: every card has 'Why am I seeing this?' showing the weeks and transactions behind it. Essentials like rent and childcare are never habits, and Margaret's RSL lunch is detected but never coached, because for a retiree it's social, not waste."
+  />
+  <Decision
+    n="3.5"
+    title="Run the model locally"
+    design="Ollama runs on the host so it can use the GPU, outside Docker Compose, behind a provider interface."
+    rationale="No customer data leaves the machine, and there's no API bill or network dependency during a live pitch. The trade-off is a small model, which is exactly why 3.1 to 3.3 exist."
+  />
+</Decisions>
+</Section>
+
+<Section n="4.0" title="Results">
+<Benchmarks
+  caption="EVALUATION // FROM THE REPO'S TEST AND EVAL SUITES"
+  columns={['Check', 'Result']}
+  rows={[
+    ['Engine unit tests (Vitest)', '42 passing: every seeded pattern found, weak patterns rejected'],
+    ['Intent parsing, golden set', '15 / 15 on gemma4:e2b, median parse about 400 ms'],
+    ['Persona invariance', 'Headline, chart, working and action identical across all 4 voices'],
+    ['Answers kept in the chosen voice', 'About 91–100%, the rest use the verified template'],
+    ['End-to-end answer time', 'About 0.6–1.6 s on a laptop GPU'],
+    ['What-if slider recalculation', 'About 2 ms'],
+  ]}
+  highlight={1}
+/>
+
+A Puppeteer smoke test drives real Chrome through every beat of the pitch for all three customers, and fails on any browser error or a home screen that needs scrolling. It meant we could rehearse knowing the demo would behave the same on stage.
+
+<Callout label="LESSON">
+The persona feature looked like the risky part, but the real risk was meaning, not numbers. A validator that checks digits can't tell "costs $13" from "saves $13". For anything where the meaning matters, we stopped generating and curated instead. Knowing where *not* to use the model mattered as much as using it.
+</Callout>
+
+<Callout label="WHAT I'D CHANGE">
+The validator matches numbers, so it can be fooled by a true number in a false sentence. The next step would be checking claims, not just digits: tying each number in the text to the fact it came from and its role (a cost, a saving, a date).
+</Callout>
+</Section>
+
+<Section n="5.0" title="Implementation excerpts">
+**The safety net.** Any number in the model's reply that can't be traced to the verified facts fails the render.
+
+<CodeExcerpt file="apps/api/src/llm/validate.ts" title="Every number must come from the facts">
+```ts
+const NUM = /\d[\d,]*(?:\.\d+)?/g
+
+export const numbersIn = (text: string) => (text.match(NUM) ?? []).map((n) => Number(n.replace(/,/g, '')))
+
+export function validateRender(text: string, allowedSources: string[], banned: string[] = []): Validation {
+  const allowed = allowedSources.flatMap(numbersIn)
+  const matches = (x: number) =>
+    allowed.some((a) => Math.abs(a - x) < 0.005 || x === Math.round(a) || x === Math.round(a * 10) / 10)
+  const unknownNumbers = numbersIn(text).filter((x) => !matches(x))
+  const lower = text.toLowerCase()
+  const bannedPhrases = banned.filter((p) => lower.includes(p.toLowerCase()))
+  return { ok: text.trim().length > 0 && unknownNumbers.length === 0 && bannedPhrases.length === 0, unknownNumbers, bannedPhrases }
+}
+```
+</CodeExcerpt>
+
+**Retry once, then fall back.** The customer always gets an answer, and it's always correct.
+
+<CodeExcerpt file="apps/api/src/ask.ts" title="Render, validate, fall back">
+```ts
+for (let attempt = 0; attempt < 2; attempt += 1) {
+  try {
+    raw = (await llm.chatText(renderSystemPrompt(persona), renderUserPrompt(question, result.facts, result.action?.label))).trim()
+    const v = validateRender(raw, allowed, forbiddenFor(persona.bannedPhrases, Object.keys(result.facts)))
+    const missing = result.mustMention.filter((m) => !raw!.toLowerCase().includes(m.toLowerCase()))
+    if (v.ok && !missing.length) return { body: raw, renderer: 'llm' as const, retried: attempt > 0, raw }
+  } catch (err) {
+    break
+  }
+}
+return { body: result.fallback, renderer: 'fallback' as const, retried: true, raw }
+```
+</CodeExcerpt>
+
+**How confident is a habit?** How often it shows up, weighted by how consistent the amount is.
+
+<CodeExcerpt file="packages/analytics/src/core.ts" title="Habit confidence">
+```ts
+const weeksHit = new Set(txns.map((t) => weekIndex(t.date, today))).size
+if (weeksHit < 4) continue
+const avg = mean(amounts)
+const sd = Math.sqrt(mean(amounts.map((a) => (a - avg) ** 2)))
+const consistency = Math.max(0, 1 - sd / avg) // 1 = identical amounts
+const hitRate = weeksHit / HABIT_WINDOW_WEEKS
+const confidence = round(hitRate * (0.6 + 0.4 * consistency), 2)
+```
+</CodeExcerpt>
+</Section>

@@ -1,0 +1,37 @@
+---
+title: 'A Web Dashboard for a UAV Ground Station'
+summary: 'Streaming live telemetry from a drone to a browser: the architecture, the latency problems and what I learned about real-time web apps.'
+date: 2026-12-01
+type: deep-dive
+tags: [aerospace, web]
+draft: true
+---
+
+<Callout label="DRAFT OUTLINE">This is a planning outline, not a finished post. Fill in each section, delete the guidance bullets, remove every TODO(Liam), then delete `draft: true` from the frontmatter to publish.</Callout>
+
+## The brief
+
+- What the dashboard needed to show and who used it. TODO(Liam): confirm this project can be published.
+
+## Architecture
+
+- How telemetry gets from the aircraft to the browser.
+- A diagram of the data path.
+
+## Real-time on the web
+
+- WebSockets vs polling vs server-sent events, and why you chose what you did.
+- Handling dropped connections and stale data.
+
+## The interface
+
+- Maps, gauges and alerts: what pilots actually look at first.
+- Screenshots.
+
+## Performance and latency
+
+- TODO(Liam): measured update rate and latency, if you have them.
+
+## What I would change
+
+- Testing with simulated telemetry, error states, accessibility.

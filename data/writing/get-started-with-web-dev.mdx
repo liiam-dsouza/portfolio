@@ -1,0 +1,566 @@
+---
+title: 'Get Started with Web Development'
+summary: 'A beginner learning path through HTML, CSS and JavaScript, explaining how each part actually works, with examples you can run, common mistakes to avoid, and a to-do app to build at the end.'
+date: 2026-01-03
+updated: 2026-12-01
+type: guide
+tags: [web, study]
+---
+
+Every website you've ever used, from a uni timetable to YouTube, is built from the same three languages. **HTML** says what's on the page, **CSS** says how it looks, and **JavaScript** says what it does. Frameworks, libraries and tools all sit on top of those three, so if you understand them well, everything else gets easier to learn.
+
+This learning path takes you from nothing to a small working app. It's not a list of links to go and read elsewhere: each section explains how things actually work, shows short examples you can type in yourself, points out the mistakes almost everyone makes, and then gives you something to build. The videos and tutorials I recommend are there to go deeper, not to replace the explanation.
+
+## Overview
+
+**Who this is for:** complete beginners, or anyone who jumped straight into a framework and wants the foundations underneath it.
+
+**What you need:**
+
+- A computer and a modern browser (Chrome, Firefox, Edge or Safari)
+- A code editor. [VS Code](https://code.visualstudio.com/) is free and the most common choice.
+- About 20–30 hours spread over a few weeks. Little and often beats one long weekend.
+
+**By the end, you'll be able to:**
+
+- Build a structured, accessible page with HTML
+- Style and lay it out with CSS, including on phones
+- Make it interactive with JavaScript
+- Build a complete to-do app from scratch, with your tasks saved between visits
+
+**The plan:** one running project. You'll build a profile page in Section 1, style it in Section 2, bring it to life in Section 3, and then build the final project on your own.
+
+---
+
+## Section 0: Setting up and how the web works
+
+Before writing any code, it helps to know what actually happens when you open a website.
+
+1. Your browser asks a server for a page, such as `index.html`.
+2. The server sends back that file: plain text, written in HTML.
+3. The browser reads the HTML and builds a **tree** of everything on the page, called the **DOM** (Document Object Model).
+4. The HTML links to CSS and JavaScript files, so the browser fetches those too. CSS decides how each part of the tree looks; JavaScript can change the tree while you use the page.
+
+You don't need a server to get started: a browser can open an HTML file straight from your computer.
+
+**Set up your workspace:**
+
+1. Make a folder called `web-dev`, and open it in VS Code (*File → Open Folder*).
+2. Create a file called `index.html`.
+3. Install the **Live Server** extension in VS Code, then right-click `index.html` and choose *Open with Live Server*. Every time you save, the browser refreshes on its own.
+
+**Meet your best friend: the DevTools.** In your browser, right-click anything and choose **Inspect**. You'll see the page's HTML (the *Elements* tab), the CSS applied to whatever you select, and a *Console* where JavaScript errors appear. Whenever something looks wrong, open DevTools first. It's how professionals debug too.
+
+---
+
+## Section 1: HTML, structure and meaning
+
+### How HTML works
+
+HTML describes content using **elements**. Most elements have an opening tag, some content and a closing tag:
+
+```html
+<p>This is a paragraph.</p>
+```
+
+Elements can have **attributes**, extra information written inside the opening tag:
+
+```html
+<a href="https://github.com">My GitHub</a>
+<img src="me.jpg" alt="Me at my desk, smiling at the camera" />
+```
+
+Elements nest inside each other, which is what forms the tree the browser builds. Every page shares the same skeleton:
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Alex Chen</title>
+  </head>
+  <body>
+    <!-- Everything you can see goes in here -->
+  </body>
+</html>
+```
+
+The `head` holds information *about* the page (its title, which shows in the browser tab, and settings like the viewport line, which makes the page work properly on phones). The `body` holds what people actually see.
+
+### Semantic HTML: say what things *are*
+
+You could build a whole page out of `div` elements, but HTML has elements that describe what content means: `header`, `nav`, `main`, `section`, `article` and `footer`, plus headings from `h1` (most important) to `h6`. Using them is called **semantic HTML**, and it matters because:
+
+- **Screen readers** use them to let blind and low-vision users jump straight to the navigation or the main content.
+- **Search engines** use them to understand your page.
+- **You** will find your own code far easier to read in a month's time.
+
+### Your profile page
+
+Put this in the `body` of your `index.html`:
+
+```html
+<header>
+  <h1>Alex Chen</h1>
+  <p>Software engineering student. Learning web development.</p>
+  <nav>
+    <a href="#about">About</a>
+    <a href="#projects">Projects</a>
+  </nav>
+</header>
+
+<main>
+  <section id="about">
+    <h2>About me</h2>
+    <img src="me.jpg" alt="Alex smiling in front of a whiteboard" width="200" />
+    <p>I like building small tools that make uni life a bit easier.</p>
+  </section>
+
+  <section id="projects">
+    <h2>Things I'm learning</h2>
+    <ul>
+      <li>HTML</li>
+      <li>CSS</li>
+      <li>JavaScript</li>
+    </ul>
+  </section>
+</main>
+
+<footer>
+  <p>Made by hand in VS Code.</p>
+</footer>
+```
+
+The links in the `nav` point to `#about` and `#projects`, the `id`s of the sections, so clicking them jumps down the page.
+
+### Common mistakes
+
+- **Missing or useless `alt` text.** Every image needs an `alt` describing what it shows (`alt="image"` doesn't count). If an image is purely decoration, use `alt=""` so screen readers skip it.
+- **Picking headings by size.** Choose `h1`–`h6` for structure (one `h1`, then `h2`s for sections, and so on), not because you want bigger text. Size is CSS's job.
+- **Forgetting to close tags.** Browsers try to guess what you meant, which makes bugs confusing. VS Code highlights matching tags to help.
+
+### Go deeper
+
+- 🌐 [HTML Tutorial, W3Schools](https://www.w3schools.com/html/): quick reference with a try-it editor.
+- 🎥 [Learn HTML in 1 hour 🌎, Bro Code](https://www.youtube.com/watch?v=HD13eq_Pmp8)
+
+### Practice
+
+- Finish your profile page with your own content and a photo.
+- Add a third section, such as a list of your favourite websites, with each item a link.
+- Open DevTools and find your `main` element in the Elements tab. Hover over it and watch the page highlight.
+
+---
+
+## Section 2: CSS, style and layout
+
+### How CSS works
+
+CSS is a list of **rules**. Each rule has a **selector** (which elements) and **declarations** (what to change):
+
+```css
+h1 {
+  color: #2563eb;
+  font-size: 2.5rem;
+}
+```
+
+Create a file called `style.css` and link it from the `head` of your HTML:
+
+```html
+<link rel="stylesheet" href="style.css" />
+```
+
+The selectors you'll use most:
+
+| Selector | Matches | Example |
+|---|---|---|
+| `p` | every element of that type | every paragraph |
+| `.card` | elements with `class="card"` | anything you've tagged as a card |
+| `#about` | the element with `id="about"` | one specific section |
+| `nav a` | `a` elements *inside* a `nav` | only the navigation links |
+
+When two rules disagree, the more **specific** one wins (an `id` beats a class, which beats an element), and if they're equally specific, the one written later wins. That's the "cascade" in Cascading Style Sheets.
+
+### The box model
+
+This is the single most useful idea in CSS: **every element is a box**. From the inside out, each box has:
+
+- **content**: the text or image itself
+- **padding**: space inside the box, around the content
+- **border**: a line around the padding
+- **margin**: space outside the box, pushing other boxes away
+
+By default, if you set `width: 300px` and then add padding, the box grows wider than 300px, which surprises everyone. Put this at the top of every stylesheet and widths will mean what you expect:
+
+```css
+* {
+  box-sizing: border-box;
+}
+```
+
+Open DevTools, select any element, and you'll see a diagram of its exact content, padding, border and margin. Use it whenever spacing looks wrong.
+
+### Layout with Flexbox
+
+To put things side by side, use **Flexbox**. Set `display: flex` on a parent, and its children line up in a row:
+
+```css
+nav {
+  display: flex;
+  gap: 1rem; /* space between the links */
+}
+```
+
+The other properties you'll reach for: `justify-content` (spacing along the row, such as `space-between`), `align-items` (vertical alignment, such as `center`), and `flex-wrap: wrap` (let items wrap onto a new line when there's no room).
+
+### Making it work on phones
+
+Most people will see your page on a phone. Three habits get you most of the way:
+
+1. Keep the viewport `meta` tag from Section 1 in the `head`.
+2. Use `max-width` rather than a fixed `width`, so things shrink on small screens:
+
+```css
+main {
+  max-width: 40rem;
+  margin: 0 auto; /* centre it */
+  padding: 0 1rem;
+}
+```
+
+3. Use a **media query** to change the layout only on wider screens:
+
+```css
+@media (min-width: 700px) {
+  #about {
+    display: flex;
+    gap: 2rem;
+  }
+}
+```
+
+In DevTools, click the phone-and-tablet icon (*Toggle device toolbar*) to see your page at phone size.
+
+### Common mistakes
+
+- **Selectors that match more than you meant.** A rule like `input { flex: 1; }` styles *every* input, including checkboxes, which suddenly stretch across the page. Be specific: `form input` or a class.
+- **Fighting the box model.** If something is mysteriously too wide, check for missing `box-sizing: border-box`, or padding and margin, in DevTools.
+- **Not checking the link.** If none of your CSS works, the `link` tag's `href` is probably wrong. Check the Network or Console tab for a 404.
+
+### Go deeper
+
+- 🌐 [CSS Tutorial, W3Schools](https://www.w3schools.com/css/)
+- 🎥 [Learn CSS in 1 hour 🎨, Bro Code](https://www.youtube.com/watch?v=wRNinF7YQqQ)
+- 🎮 [Flexbox Froggy](https://flexboxfroggy.com/): a short game that teaches Flexbox better than any article.
+
+### Practice
+
+- Style your profile page: pick two or three colours and one font, and stick to them.
+- Turn the `nav` into a horizontal row with Flexbox.
+- Put your photo beside the "About me" text on wide screens, and above it on phones.
+
+---
+
+## Section 3: JavaScript, making things happen
+
+### How JavaScript works in a page
+
+JavaScript runs in the browser, and its main job on a web page is to **listen for things the user does and change the page in response**. Add a script at the end of your `body`:
+
+```html
+<script src="app.js"></script>
+```
+
+### The basics
+
+```js
+// Variables: const for values that won't be reassigned, let for ones that will
+const name = 'Alex'
+let clicks = 0
+
+// Data types you'll use constantly
+const isStudent = true                 // boolean
+const skills = ['HTML', 'CSS', 'JS']   // array: an ordered list
+const profile = { name: 'Alex', year: 2 } // object: named values
+
+// Functions: reusable steps
+function greet(person) {
+  return `Hi, ${person}!` // backticks let you put values inside text
+}
+
+console.log(greet(name)) // prints "Hi, Alex!" in the DevTools Console
+```
+
+### Talking to the page: the DOM
+
+Remember the tree the browser builds from your HTML? JavaScript can find elements in it, change them, and react to events like clicks. Add this to your profile page:
+
+```html
+<button id="fact-button">Show a fun fact</button>
+<p id="fact" hidden>I once built a robot that could (badly) make toast.</p>
+```
+
+```js
+const button = document.querySelector('#fact-button')
+const fact = document.querySelector('#fact')
+
+button.addEventListener('click', () => {
+  fact.hidden = !fact.hidden
+  button.textContent = fact.hidden ? 'Show a fun fact' : 'Hide the fun fact'
+})
+```
+
+That's the core loop of almost every interactive page:
+
+1. **Select** an element with `document.querySelector`, using the same selectors as CSS.
+2. **Listen** for an event with `addEventListener`.
+3. **Change** the page: text, attributes, classes or new elements.
+
+### Common mistakes
+
+- **Not checking the Console.** If nothing happens, open DevTools: there's almost always a red error telling you exactly which line is wrong.
+- **Selecting elements before they exist.** If your `script` tag is in the `head`, the page hasn't been built yet and `querySelector` returns `null`. Put scripts at the end of the `body`.
+- **Using `innerHTML` with things users typed.** `element.innerHTML = userText` treats the text as HTML, so someone could type `<img src=x onerror=...>` and run code on your page. Use `textContent` for text; it's always shown exactly as typed.
+
+### Go deeper
+
+- 🌐 [JavaScript Tutorial, W3Schools](https://www.w3schools.com/js/)
+- 🎥 [JavaScript tutorial for beginners 🌐 (80-video playlist), Bro Code](https://www.youtube.com/playlist?list=PLZPZq0r_RZOO1zkgO4bIdfuLpizCeHYKv)
+- 📖 [Eloquent JavaScript](https://eloquentjavascript.net/): free online book, for when you want to properly understand the language.
+
+### Practice
+
+- Add the fun-fact button to your page.
+- Add a dark-mode button that toggles a `dark` class on the `body`, and write CSS for `body.dark`.
+- Count how many times a button has been clicked and show the number on the page.
+
+---
+
+## 🛠 Final project: a to-do app
+
+Time to put everything together, on your own this time. Build a to-do app that can:
+
+- Add a task by typing it and pressing **Enter** or an **Add** button
+- Show all tasks in a list
+- Mark a task as done (and undo it)
+- Delete a task
+- **Remember your tasks** when you refresh the page
+- Look clean and work on a phone
+
+<Diagram caption="THE FINISHED APP" src="/images/writing/get-started-with-web-dev/todo.webp" alt="A simple to-do app: a New task text box with an Add button, and a list of tasks, each with a checkbox, its text (finished tasks crossed out) and a red Delete button." />
+
+### The big idea: keep your data separate from your page
+
+The most important lesson in this project isn't any single line of code. It's this: **store your tasks in an array, and draw the page from that array.** Every time something changes (a task is added, ticked or deleted), update the array and then redraw the list from it. Never treat the page itself as the place your data lives.
+
+This one idea is what frameworks like React are built around. Learn it here with plain JavaScript and those tools will make much more sense later.
+
+### Hints
+
+- Wrap the input and button in a `form` and listen for its `submit` event. That gives you the Enter key for free. Call `event.preventDefault()` or the browser will reload the page.
+- Each task can be an object: `{ text: 'Buy milk', done: false }`.
+- Write one `render()` function that empties the list and rebuilds it from the array. Call it after every change.
+- `localStorage` can only store text, so save with `JSON.stringify(tasks)` and load with `JSON.parse(...)`.
+
+Try to build it before looking at a solution. Getting stuck and working it out is how the learning actually happens.
+
+<details>
+<summary><strong>Stuck? Here's a complete, working solution</strong></summary>
+
+**index.html**
+
+```html
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>To-do</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <main>
+      <h1>To-do</h1>
+      <form id="new-task">
+        <label for="task-input">New task</label>
+        <input id="task-input" type="text" placeholder="e.g. Finish CSS section" required />
+        <button type="submit">Add</button>
+      </form>
+      <ul id="task-list"></ul>
+      <p id="empty">Nothing to do. Nice.</p>
+    </main>
+    <script src="app.js"></script>
+  </body>
+</html>
+```
+
+**style.css**
+
+```css
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  background: #f4f4f5;
+  color: #18181b;
+}
+
+main {
+  max-width: 32rem;
+  margin: 3rem auto;
+  padding: 0 1rem;
+}
+
+form {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+label {
+  width: 100%;
+  font-weight: 600;
+}
+
+form input {
+  flex: 1;
+  padding: 0.6rem;
+  border: 1px solid #a1a1aa;
+  border-radius: 6px;
+}
+
+button {
+  padding: 0.6rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: #2563eb;
+  color: white;
+  cursor: pointer;
+}
+
+ul {
+  list-style: none;
+  padding: 0;
+}
+
+li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  margin-top: 0.5rem;
+  background: white;
+  border-radius: 6px;
+}
+
+li span {
+  flex: 1;
+}
+
+li.done span {
+  text-decoration: line-through;
+  color: #71717a;
+}
+
+li button {
+  background: #dc2626;
+}
+```
+
+**app.js**
+
+```js
+const form = document.querySelector('#new-task')
+const input = document.querySelector('#task-input')
+const list = document.querySelector('#task-list')
+const empty = document.querySelector('#empty')
+
+// The state: an array of tasks. The page is always drawn from this.
+let tasks = JSON.parse(localStorage.getItem('tasks')) ?? []
+
+function save() {
+  localStorage.setItem('tasks', JSON.stringify(tasks))
+}
+
+function render() {
+  list.innerHTML = ''
+  for (const task of tasks) {
+    const item = document.createElement('li')
+    if (task.done) item.classList.add('done')
+
+    const checkbox = document.createElement('input')
+    checkbox.type = 'checkbox'
+    checkbox.checked = task.done
+    checkbox.setAttribute('aria-label', `Mark "${task.text}" as done`)
+    checkbox.addEventListener('change', () => {
+      task.done = checkbox.checked
+      save()
+      render()
+    })
+
+    const text = document.createElement('span')
+    text.textContent = task.text // textContent, not innerHTML: user input is never treated as HTML
+
+    const remove = document.createElement('button')
+    remove.textContent = 'Delete'
+    remove.setAttribute('aria-label', `Delete "${task.text}"`)
+    remove.addEventListener('click', () => {
+      tasks = tasks.filter((t) => t !== task)
+      save()
+      render()
+    })
+
+    item.append(checkbox, text, remove)
+    list.append(item)
+  }
+  empty.hidden = tasks.length > 0
+}
+
+form.addEventListener('submit', (event) => {
+  event.preventDefault() // stop the browser reloading the page
+  const text = input.value.trim()
+  if (!text) return
+  tasks.push({ text, done: false })
+  input.value = ''
+  save()
+  render()
+})
+
+render()
+```
+
+</details>
+
+### Stretch goals
+
+- **Filters:** add *All / Active / Done* buttons that change which tasks are shown, without changing the array.
+- **Editing:** double-click a task to edit its text.
+- **A count:** show "3 tasks left" and keep it up to date.
+- **Polish:** a short transition when tasks are added or ticked off.
+
+If you get stuck on the basics, this walkthrough builds a similar app step by step: 🎥 [Build a To-Do List App with JavaScript, developedbyed](https://www.youtube.com/watch?v=Ttf3CEsEwMQ).
+
+---
+
+## ✅ Next steps
+
+You now know the foundations everything else is built on. Good places to go next, roughly in order:
+
+1. **Git and GitHub.** Save your progress, undo mistakes, and show your work. Start with `git init`, `git add`, `git commit`, then push your to-do app to GitHub.
+2. **Put it online for free.** GitHub Pages can host a plain HTML, CSS and JS site straight from a repository, so you can send people a link to what you built.
+3. **Accessibility.** Try using your app with only a keyboard (Tab, Enter, Space). Everything should still work, and you should always be able to see what's focused.
+4. **Build more small things:** a calculator, a quiz, a weather page using a free API. Each one teaches something new.
+5. **A framework.** Once plain JavaScript feels comfortable, try React, Vue or Svelte. They're built around the same "draw the page from your data" idea you used in the final project. (This site is built with React, if you want to see where it can lead.)
+
+## 📎 Tips that will save you time
+
+- **Fundamentals matter more than speed.** Rushing to a framework without understanding HTML and CSS makes everything harder later.
+- **Break things on purpose.** Delete a line and see what happens. Change a value in DevTools and watch the page update.
+- **Read the error message.** It usually tells you the file, the line and what went wrong.
+- **Type the examples instead of copying them.** It feels slower, but it's how the patterns stick.
+- **Build small and often.** Ten tiny projects teach more than one huge unfinished one.

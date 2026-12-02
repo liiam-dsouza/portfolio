@@ -1,0 +1,36 @@
+---
+title: 'The Load Test That Found a Thread-Safety Bug'
+summary: 'I expected a load test to give me scaling graphs. It found 55 errors and a race condition hiding in a machine learning library.'
+date: 2026-12-01
+type: deep-dive
+tags: [software, ai]
+draft: true
+---
+
+<Callout label="DRAFT OUTLINE">This is a planning outline, not a finished post. Fill in each section, delete the guidance bullets, remove every TODO(Liam), then delete `draft: true` from the frontmatter to publish.</Callout>
+
+## What I expected from the load test
+
+- Locust, 60 simulated users, 12 minutes (CAB432 report table 7.3).
+- The goal was autoscaling evidence, not bug hunting.
+
+## The 55 errors
+
+- What the errors looked like. TODO(Liam): find the original error message or log line.
+- First guesses that turned out wrong.
+
+## Finding the race
+
+- sb3-contrib applies the action mask by mutating state stored on the shared policy.
+- Two games on one cached policy, so one game could get the other game's legal moves.
+- Why unit tests never caught it: they never ran games concurrently on one policy.
+
+## The fix
+
+- An explicit, thread-safe masked forward pass. Reuse the NeuralPolicy.act excerpt.
+- The concurrency regression test. TODO(Liam): include a trimmed version of the test.
+
+## Lessons
+
+- Load tests check correctness under concurrency, not just capacity.
+- Be suspicious of shared mutable state in libraries you did not write.

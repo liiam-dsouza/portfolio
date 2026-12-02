@@ -1,0 +1,227 @@
+## What you'll build
+
+By the end of this workshop you'll have a working **AI agent you can chat with** that can search the web and read web pages on its own. You'll build it from two pieces:
+
+- **Docker MCP Toolkit** runs the agent's *tools* (web search, page fetching) as small, isolated containers, and serves them all from one local endpoint.
+- **n8n** is a visual workflow tool. You'll use it to wire a chat window, a language model, short-term memory and those tools into an agent, without writing code.
+
+You can follow this page on your own. Every step tells you what you should see, and the troubleshooting section at the end covers the common snags. Budget about **two hours** the first time.
+
+## How the pieces fit
+
+**MCP (Model Context Protocol)** is an open standard for connecting AI applications to tools and data. An *MCP server* exposes tools (for example, `search`); an *MCP client* (here, n8n) discovers those tools and lets a language model call them.
+
+Instead of installing each MCP server yourself, the **Docker MCP Toolkit** pulls them from Docker's catalog and runs each one in its own container. The **MCP Gateway** sits in front of them and gives clients a single address to connect to.
+
+```text
+ you ──chat──▶ n8n (AI Agent) ──▶ language model (Ollama or a hosted API)
+                    │
+                    │ MCP over HTTP, Bearer token
+                    ▼
+           Docker MCP Gateway  http://localhost:8811/mcp
+                    │
+          ┌─────────┴─────────┐
+          ▼                   ▼
+   duckduckgo server     fetch server      ← each in its own container
+   (web search)          (read a web page)
+```
+
+The model never touches the internet directly. It asks the agent to call a tool, the gateway runs it in a container, and the result comes back as text the model can read.
+
+## Before you start
+
+You need:
+
+- **Docker Desktop**, recent enough to include the MCP Toolkit. The current Toolkit UI is in Docker Desktop **4.62 and later**, so update if you're behind (Docker Desktop → *Check for updates*).
+- **Node.js** (a current LTS release, version 22 or 24). This runs n8n. Check it in a terminal:
+
+```sh
+node --version
+```
+
+- **A language model** for the agent's "brain". Pick one:
+  - **Ollama** (free, runs locally). Install it from [ollama.com](https://ollama.com). A laptop with 8 GB+ of RAM can run a small model; 16 GB is more comfortable.
+  - **A hosted model** (OpenAI, Anthropic, Google Gemini and others). You'll need an API key from that provider, and usage may cost money.
+- About **5 GB of free disk space** for container images, n8n and (if you use it) a local model.
+
+<Callout label="TIP">Run every command in this guide in a normal terminal (Terminal on macOS, PowerShell on Windows). Where a command differs on Windows, both versions are shown.</Callout>
+
+## Part 1: Turn on the Docker MCP Toolkit
+
+1. Open **Docker Desktop**.
+2. Go to **Settings → Beta features**.
+3. Tick **Enable Docker MCP Toolkit**, then select **Apply**.
+
+You should now see **MCP Toolkit** in Docker Desktop's left-hand menu. It has tabs for the **Catalog** (every server you can add), **Profiles** (sets of servers you've chosen) and **Clients**.
+
+The Toolkit also adds a `docker mcp` command. Check it's there:
+
+```sh
+docker mcp version
+```
+
+## Part 2: Create a profile with two tools
+
+A **profile** is a named set of MCP servers. You'll make one called `workshop` with two servers that need **no API keys**:
+
+| Server | Tools it adds | What it does |
+|---|---|---|
+| `duckduckgo` | `search`, `fetch_content` | Searches the web and returns results |
+| `fetch` | `fetch` | Downloads a web page and returns its text |
+
+**Using Docker Desktop:** go to **MCP Toolkit → Profiles → Create profile**, name it `workshop`, then use **+** in its **Servers** section to add **duckduckgo** and **fetch** from the catalog.
+
+**Or using the terminal** (same result):
+
+```sh
+# Download Docker's catalog of MCP servers (only needed once)
+docker mcp catalog pull mcp/docker-mcp-catalog
+
+# Create the profile and add both servers
+docker mcp profile create --name workshop
+docker mcp profile server add workshop \
+  --server catalog://mcp/docker-mcp-catalog/duckduckgo \
+  --server catalog://mcp/docker-mcp-catalog/fetch
+
+# Check it worked
+docker mcp profile server ls --filter profile=workshop
+```
+
+You should see both servers listed under the `workshop` profile.
+
+<Callout label="NOTE">Stick to a simple, lowercase profile name. Docker normalises names, so `my-profile` becomes `my_profile`, and later commands must use the normalised ID.</Callout>
+
+## Part 3: Start the MCP Gateway
+
+Now start the gateway so it serves your profile's tools over HTTP on port **8811**. The gateway protects itself with a **Bearer token**; setting `MCP_GATEWAY_AUTH_TOKEN` chooses that token yourself, so it stays the same every time you restart. Pick any long, random string.
+
+**macOS / Linux:**
+
+```sh
+MCP_GATEWAY_AUTH_TOKEN=change-me-to-something-long \
+  docker mcp gateway run --profile workshop --transport streaming --port 8811
+```
+
+**Windows (PowerShell):**
+
+```powershell
+$env:MCP_GATEWAY_AUTH_TOKEN = "change-me-to-something-long"
+docker mcp gateway run --profile workshop --transport streaming --port 8811
+```
+
+The first start takes a minute while it downloads the server images. When it's ready you'll see lines like:
+
+```text
+- Those servers are enabled: duckduckgo, fetch
+> 3 tools listed
+> Start streaming server on port 8811
+> Gateway URL: http://localhost:8811/mcp
+```
+
+**Leave this terminal open.** The gateway only runs while this command is running. Open a new terminal window for the next part.
+
+<Callout label="WHY">The token stops other websites in your browser from quietly talking to your local tools. Requests without it get `401 Unauthorized`. Treat it like a password and don't commit it to Git.</Callout>
+
+## Part 4: Start n8n
+
+In a **new** terminal:
+
+```sh
+npx n8n
+```
+
+The first run downloads n8n (this can take a few minutes). When it's ready, open **[http://localhost:5678](http://localhost:5678)** in your browser and create the local owner account it asks for. It only exists on your machine.
+
+<Callout label="WHY NOT DOCKER">n8n also runs in Docker, but then it can't reach the gateway: for security, the gateway only accepts requests addressed to `localhost`, and a container reaches your computer as `host.docker.internal`, which gets rejected with `403 Forbidden`. Running n8n with `npx` keeps both on `localhost`, which is the simplest setup that works on every OS.</Callout>
+
+## Part 5: Get a language model ready
+
+**Option A: Ollama (free, local).** With Ollama installed and running, download a small model that supports **tool calling** (not every model does):
+
+```sh
+ollama pull llama3.2
+```
+
+Ollama serves models at `http://localhost:11434`. If you have a powerful machine, larger tool-capable models from [ollama.com/search](https://ollama.com/search) (look for the **tools** tag) will reason better.
+
+**Option B: a hosted model.** Create an API key in your provider's dashboard (OpenAI, Anthropic, Google AI Studio, …). You'll paste it into n8n in the next part.
+
+Small local models are noticeably weaker at deciding when to use tools than large hosted ones. Both work for this workshop, but if the agent seems to ignore its tools, the model is the usual reason.
+
+## Part 6: Build the agent in n8n
+
+In n8n, select **Create workflow** (or **+**), then build these four pieces.
+
+### 1. A chat trigger
+
+Add the **Chat Trigger** node (shown on the canvas as **When chat message received**). Leave its settings as they are, and leave **Make Chat Publicly Available** off while you build.
+
+### 2. The AI Agent
+
+Add an **AI Agent** node after the trigger. It has slots underneath it for a **chat model**, **memory** and **tools**. Open the agent and, under **Options**, add a **System Message** like:
+
+```text
+You are a helpful research assistant for students.
+Use the search tool to find current information, and the fetch tool to read a page
+before you quote it. Always say which website your answer came from.
+If a tool returns nothing useful, say so instead of guessing.
+```
+
+### 3. A chat model and memory
+
+- **Chat model:** under the agent, add a chat model node. For Ollama, add **Ollama Chat Model**, create a credential with **Base URL** `http://localhost:11434`, and choose `llama3.2`. For a hosted provider, add that provider's chat model node (for example **OpenAI Chat Model**) and paste your API key into a new credential.
+- **Memory:** add **Simple Memory** so the agent remembers the last few messages of the conversation. The defaults are fine.
+
+### 4. The MCP tools
+
+Under the agent's tool slot, add **MCP Client Tool** and set:
+
+| Setting | Value |
+|---|---|
+| **Endpoint** | `http://localhost:8811/mcp` |
+| **Server Transport** | **HTTP Streamable** |
+| **Authentication** | **Bearer Auth**, with a new credential holding the token you chose in Part 3 |
+| **Tools to Include** | **Selected**: `search`, `fetch_content` and `fetch` |
+
+<Callout label="OLDER N8N">If your MCP Client Tool node only shows an **SSE Endpoint** field, restart the gateway with `--transport sse` instead of `--transport streaming`, and use `http://localhost:8811/sse`.</Callout>
+
+Why choose **Selected**? Besides your two servers, the gateway also offers its own management tools (such as `mcp-find` and `mcp-add`) that let an agent install more servers. Leaving those out keeps your agent focused and predictable.
+
+Finally, **save** the workflow.
+
+## Part 7: Talk to your agent
+
+Select **Open chat** at the bottom of the canvas and try:
+
+- `What is the Model Context Protocol? Search the web and summarise it in three bullet points.`
+- `Fetch https://docs.docker.com/ai/mcp-catalog-and-toolkit/ and tell me what the MCP Toolkit is for.`
+- `Find out what n8n is, then tell me one thing it's commonly used for.`
+
+After each reply, open the execution **logs** to see what happened: which tool the agent chose, what it sent, and what came back. Watching the agent decide to search, read a page and then answer is the core idea of an AI agent.
+
+In the gateway's terminal you'll also see each tool call logged as it happens.
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `401 Unauthorized` | The token in n8n's Bearer credential doesn't match `MCP_GATEWAY_AUTH_TOKEN`. If you started the gateway without that variable, it prints a new random token on every start. |
+| `403 Forbidden` | n8n is reaching the gateway by a name other than `localhost` (usually because n8n runs in Docker). Run n8n with `npx n8n` and use `http://localhost:8811/mcp`. |
+| Connection refused | The gateway isn't running. Check its terminal is still open, or start it again (Part 3). |
+| The agent lists no tools, or the gateway says `0 tools listed` | Start the gateway with `--profile workshop` (not `--servers`), and check the profile has both servers (`docker mcp profile server ls`). |
+| Search returns "No results were found" | DuckDuckGo sometimes blocks automated searches. Wait a minute and retry, or ask the agent to `fetch` a specific URL instead, which works without search. |
+| The agent answers without using tools | Small local models often skip tools. Ask explicitly ("search the web for…"), strengthen the system message, or switch to a larger model. |
+| `address already in use` on port 8811 | Something else is using the port. Pick another (for example `--port 8812`) and update the n8n endpoint to match. |
+
+## Clean up
+
+- Stop the gateway and n8n with **Ctrl+C** in their terminals.
+- Remove the profile if you no longer want it: `docker mcp profile remove workshop`.
+- Your n8n workflow is saved in your user folder (`~/.n8n`), so it'll still be there next time you run `npx n8n`.
+
+## Going further
+
+- **Add a server:** browse **MCP Toolkit → Catalog** and add another server to your profile (for example **Wikipedia**). Restart the gateway and the new tools appear in n8n's **Tools to Include** list.
+- **Servers that need keys:** some catalog servers (GitHub, Notion, Slack, …) show **Configuration Required**. Configure them from the server's entry in your profile, and Docker stores the secrets for you.
+- **Share your agent:** turn on **Make Chat Publicly Available** on the Chat Trigger to get a link to a hosted chat page for your workflow.
+- **Challenge:** make a "news briefing" agent that searches for a topic, fetches the top two articles and summarises them with their sources.

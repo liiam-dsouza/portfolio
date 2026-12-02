@@ -1,0 +1,221 @@
+---
+title: 'Property Tycoon RL'
+summary: Reinforcement learning agent training platform
+description: Web based platform for training AI to play a programming themed Monopoly-like game.
+date: 2026-06-01
+status: ASSIGNMENT // COMPLETED
+specNo: SPEC-001
+featured: true
+order: 1
+coreMetric:
+  label: AGENT
+  value:  best agent beats the heuristic bot 80% of the time (Elo 1457)
+tech: [cloud, AWS, web, python]
+tags: [ai, uni, cloud]
+repo: https://github.com/liiam-dsouza
+draft: false
+---
+
+<Section n="1.0" title="Overview">
+Property Tycoon RL is a web platform for training reinforcement-learning agents to play a programming-themed, Monopoly-style board game. You start a training run, watch its reward and win-rate charts update live, and when it finishes the new agent is rated on an Elo leaderboard. Every rating game can be replayed move by move, and you can sit down and play against any agent yourself.
+
+I built it for CAB432 (Cloud Computing) at QUT. The hard part wasn't the game, it was the two very different workloads underneath it. **Training** is batch work: CPU-bound, bursty, and minutes to half an hour long (a 200k-step run takes about 3.5 minutes on one vCPU, a 3M-step run about 30). **Browsing, replays and live games** are the opposite: many short, latency-sensitive requests. The whole design is about keeping those two apart, so each scales on its own signal and training costs nothing when nobody is training.
+
+The game keeps the classic rules (40 tiles, auctions, jail, mortgages, bounded trading) on a re-themed board: houses are *Commits*, hotels are *Releases*, the stations are network protocols and the utilities are the CPU and GPU.
+
+<Diagram
+  caption="FIG 01 // A RATING GAME, REPLAYED MOVE BY MOVE"
+  src="/images/projects/property-tycoon-rl/replay-4p.webp"
+  alt="Replay of a four-player rating game at turn 89 of 158. The board shows owned properties outlined in each player's colour, with Commits on the red DevOps set. A side panel lists each player's cash, net worth and title-deed cards."
+/>
+
+<Diagram
+  caption="FIG 02 // PLAYING AGAINST A TRAINED AGENT"
+  src="/images/projects/property-tycoon-rl/play.webp"
+  alt="A live two-player game against the agent Quick Study. The agent has offered $140 for Linked Lists to complete its colour set, with Reject and Accept buttons in the middle of the board."
+/>
+</Section>
+
+<Section n="2.0" title="Architecture">
+<Diagram caption="FIG 03 // REQUEST PATH AND TRAINING PIPELINE">
+```text
+browser ──▶ CloudFront ──▶ S3 (React app)
+                │  /api/* + secret origin header
+                ▼
+               ALB ──▶ API · Fargate 1–4 ──▶ Valkey
+                          │          │       (cache, sessions, pub/sub)
+                  enqueue │          │ wake 0 → 1
+                          ▼          ▼
+                     SQS + DLQ ──▶ Workers · Fargate 0–5 ──▶ S3 (models,
+                          ▲              │                    checkpoints, replays)
+           evaluate job   │              │ RunCompleted      DynamoDB
+                          └─ EventBridge ◀┘                   (runs, metrics, Elo)
+                                 │
+                                 └──▶ Lambda (checkpoint janitor)
+```
+</Diagram>
+
+- **Edge.** CloudFront serves the React app from a private S3 bucket and caches public API reads. The load balancer only accepts requests carrying a secret header that CloudFront adds, so the cache and HTTPS can't be bypassed.
+- **API.** A stateless FastAPI service on ECS Fargate, scaling from one to four tasks on requests per task. It never trains anything: starting a run records it, queues a job and returns `201` straight away.
+- **Training.** Fargate workers pull jobs from SQS and scale from zero to five. Progress goes out over Valkey pub/sub and reaches the browser as server-sent events.
+- **Data.** DynamoDB (one table) holds runs, metric history, models and Elo ratings. S3 holds models, resumable checkpoints and replays (gzipped event logs of about 60 KB). Valkey is never the source of truth: everything in it can be rebuilt.
+- **Events.** Workers publish lifecycle events to EventBridge. One rule queues each finished run's evaluation, another triggers a Lambda that deletes its checkpoints.
+- **Everything as code.** Terraform defines the deployment, and every cloud dependency sits behind an interface with a local implementation, so `docker compose up` runs the whole system with no AWS account.
+</Section>
+
+<Section n="3.0" title="Decisions & trade-offs">
+<Decisions>
+  <Decision
+    n="3.1"
+    title="A queue and workers instead of training in the API"
+    design="The API records a run and puts a job on SQS; a separate worker pool trains and evaluates."
+    rationale="Training inside web requests would tie training capacity to web capacity and lose work whenever a container restarted. The queue adds a component and a short start-up delay, but gives back-pressure, retries and independent scaling."
+  />
+  <Decision
+    n="3.2"
+    title="Wake the first worker from the API"
+    status="MEASURED"
+    design="When the API queues a job and no worker is running, it sets the worker service's desired count to one (debounced by a 30-second Valkey lock). Queue-depth alarms handle everything after that, and ECS task scale-in protection stops late metrics from removing a new or busy worker."
+    rationale="Target tracking can't scale out from zero, and SQS metrics arrive minutes late, so with alarms alone the first run waited about 4.2 minutes. Request-based start cut that to 34 seconds."
+  />
+  <Decision
+    n="3.3"
+    title="Stateless games rebuilt from seed and moves"
+    design="The game engine is deterministic, so a session is just a random seed plus the list of actions. Every move rebuilds the game, applies the action and lets the agent reply."
+    rationale="Any API task can serve any move and a lost task loses nothing, instead of pinning games to one container with sticky sessions. The same property gives compact replays and reproducible bug reports."
+  />
+  <Decision
+    n="3.4"
+    title="Scale-in on metric math instead of a custom metric"
+    design="The scale-in alarm computes (waiting + in-flight jobs) ÷ max(running workers, 1) from native SQS and Container Insights metrics."
+    rationale="The shared AWS account blocked publishing custom metrics. Metric math turned out simpler than the planned publisher: one less moving part to keep alive."
+  />
+  <Decision
+    n="3.5"
+    title="Ports and adapters for every cloud dependency"
+    design="Queue, object store, repository, authenticator and event publisher are each an interface with a cloud and a local implementation (in-memory list, file system, SQLite, no auth, in-process events)."
+    rationale="The same code runs on a laptop and in tests without the cloud, at the cost of a thin layer of indirection."
+  />
+  <Decision
+    n="3.6"
+    title="Ratings anchored to fixed bots"
+    design="Each new agent plays 30 games against bots fixed at Elo 800, 1150 and 1200, plus up to five of the strongest compatible agents."
+    rationale="Ratings stay comparable across runs instead of drifting, for under a minute of worker time per run."
+  />
+</Decisions>
+</Section>
+
+<Section n="4.0" title="Results">
+All numbers were measured on the deployed system.
+
+<Benchmarks
+  caption="SCALING FROM ZERO // TIME FROM QUEUING A JOB TO A RUNNING WORKER"
+  columns={['Step', 'Alarms only', 'Request-based start']}
+  rows={[
+    ['Queued → desired count 1', '≈ 4 min', '< 1 s'],
+    ['Queued → worker running', '≈ 4.2 min', '34 s'],
+  ]}
+  highlight={2}
+/>
+
+Ten training jobs queued at once scaled the workers from zero to five; all ten runs were trained and rated in about 17 minutes, then the workers scaled back to zero.
+
+<Benchmarks
+  caption="LOCUST LOAD TEST // 60 USERS, 12 MIN, 28.4 REQ/S (MS)"
+  columns={['Endpoint', 'Median', 'p95']}
+  rows={[
+    ['GET /api/leaderboard (cached)', '32', '94'],
+    ['GET /api/replays/{id} (cached)', '36', '110'],
+    ['POST /api/games/{id}/action', '66', '130'],
+    ['All requests', '51', '120'],
+  ]}
+/>
+
+Under that load the API scaled from one task to four, and game moves (which always run the agent's neural network) held a 130 ms p95 against a 200 ms target.
+
+<Benchmarks
+  caption="TRAINED AGENTS // WIN RATE VS THE HAND-WRITTEN HEURISTIC BOT"
+  columns={['Agent', 'Players', 'Steps', 'Elo', 'Win rate']}
+  rows={[
+    ['Board Baron', '2', '1M', '1457', '80%'],
+    ['Quick Study', '2', '200k', '1283', '65%'],
+    ['Table Scout', '4', '200k', '1125', '20%'],
+    ['Round Table', '4', '1M', '1116', '17.5%'],
+  ]}
+  highlight={4}
+/>
+
+Chance is 50% in two-player games and 25% in four-player games, so the four-player agents only match the heuristic bot for now. More training or a larger network is the likely fix, and the platform makes that experiment cheap. For 50 concurrent users the AWS Pricing Calculator puts it at about USD 157 a month, of which about USD 90 is a fixed floor; a training run costs well under a cent.
+
+<Diagram
+  caption="FIG 04 // A FINISHED QUICK RUN (LOCAL DOCKER, THREE RUNS SHARING ONE LAPTOP)"
+  src="/images/projects/property-tycoon-rl/run-done.webp"
+  alt="Run page for a finished 200k-step training run, rated at Elo 1196. It lists win rates against the random, greedy and heuristic bots, with win-rate and average-reward charts that were updated live during training."
+/>
+
+<Diagram
+  caption="FIG 05 // THE 2-PLAYER LEADERBOARD (LOCAL DOCKER RUN)"
+  src="/images/projects/property-tycoon-rl/leaderboard.webp"
+  alt="Leaderboard for 2-player games. Board Baron, trained for 1M steps, ranks first at Elo 1369 and beats the heuristic bot 90% of the time, above the heuristic bot at 1200, Quick Study at 1189, the greedy bot at 1150 and the random bot at 800."
+/>
+
+<Callout label="LESSON">
+The load test was meant to produce scaling graphs, but it also surfaced 55 errors: a thread-safety bug where one game's legal-move mask could be applied to another under concurrent play. Unit tests never ran games concurrently on one policy, so they missed it. I rewrote inference as an explicitly thread-safe masked forward pass and added a concurrency regression test. Load tests check correctness under concurrency, not just capacity.
+</Callout>
+</Section>
+
+<Section n="5.0" title="Implementation excerpts">
+**Waking the first worker.** When a run is queued and the worker service is at zero, the API starts one worker itself instead of waiting minutes for the queue alarms. A Valkey key debounces it across every API task, and failure is harmless: the alarms still start a worker, just later.
+
+<CodeExcerpt file="backend/src/tycoon_backend/api/wake.py" title="Request-based start">
+```python
+DEBOUNCE_SECONDS = 30
+
+def _wake(settings: Settings) -> None:
+    try:
+        ecs = boto3.client("ecs", region_name=settings.aws_region)
+        svc = ecs.describe_services(
+            cluster=settings.ecs_cluster, services=[settings.worker_service]
+        )
+        if svc["services"] and svc["services"][0]["desiredCount"] == 0:
+            ecs.update_service(
+                cluster=settings.ecs_cluster, service=settings.worker_service, desiredCount=1
+            )
+            log.info("woke worker service (0 -> 1) for a newly queued job")
+    except Exception as exc:
+        log.warning("could not wake workers (alarm-based scaling will still react): %s", exc)
+
+def wake_workers(adapters: Adapters, settings: Settings) -> None:
+    if settings.backend != "aws" or not (settings.ecs_cluster and settings.worker_service):
+        return
+    # Debounce across all API tasks: one check per 30 s is plenty.
+    if not adapters.redis.set("wake:workers", "1", nx=True, ex=DEBOUNCE_SECONDS):
+        return
+    threading.Thread(target=_wake, args=(settings,), daemon=True).start()
+```
+</CodeExcerpt>
+
+**Thread-safe masked inference.** The fix for the load-test bug. The library's `predict` applies the legal-move mask by mutating state shared on the policy, so concurrent games could see each other's masks. Doing the forward pass by hand keeps the mask local to the call.
+
+<CodeExcerpt file="backend/src/tycoon_backend/training/opponents.py" title="NeuralPolicy.act">
+```python
+@torch.no_grad()
+def act(self, game: Game, decision: Decision) -> int:
+    obs = (
+        torch.as_tensor(np.asarray(observe(game, decision.player, decision), dtype=np.float32))
+        .unsqueeze(0)
+        .to(self.policy.device)
+    )
+    features = self.policy.extract_features(obs, self.policy.pi_features_extractor)
+    latent_pi = self.policy.mlp_extractor.forward_actor(features)
+    logits = self.policy.action_net(latent_pi)[0].cpu().numpy().astype(np.float64)
+    legal = np.asarray(decision.legal)
+    legal_logits = logits[legal]
+    if self.deterministic:
+        return int(legal[int(np.argmax(legal_logits))])
+    probs = np.exp(legal_logits - legal_logits.max())
+    probs /= probs.sum()
+    return int(self._rng.choice(legal, p=probs))
+```
+</CodeExcerpt>
+</Section>

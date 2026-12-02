@@ -20,6 +20,18 @@ Invalid content in data/projects/my-thing.mdx:
 
 ## Add a project: `data/projects/<slug>.mdx`
 
+**Use `data/projects/property-tycoon-rl.mdx` as the template.** Every project follows the same five
+numbered sections, so the spec-sheet pages read consistently (PawPedia and the VS Code configuration
+follow it too):
+
+| Section                       | What goes in it                                                                                                              |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `1.0 Overview`                | What it is, who it's for, why it was hard or interesting, and **your role** if it was a team project. A screenshot or two.   |
+| `2.0 Architecture`            | A `<Diagram>` (text or image) of how the pieces connect, then one bullet per component.                                      |
+| `3.0 Decisions & trade-offs`  | 3–6 `<Decision>`s: what you chose (`design`) and why, including what it cost (`rationale`).                                  |
+| `4.0 Results`                 | Real, measured numbers in `<Benchmarks>` tables, screenshots, and a `LESSON` (and optionally `WHAT I'D CHANGE`) `<Callout>`. |
+| `5.0 Implementation excerpts` | 1–2 short `<CodeExcerpt>`s of real code (15–30 lines), each with a sentence on why it matters.                               |
+
 ```mdx
 ---
 title: My Project
@@ -35,15 +47,49 @@ coreMetric: # optional; real, measured numbers only
   value: p95 < 80ms on a Pi 4
 tech: [TypeScript, React]
 tags: [web]
-repo: https://github.com/liiam-dsouza/my-project # optional
+role: Solo # or your part in a team project
+team: CAB302 student team # optional
+repo: https://github.com/liiam-dsouza/my-project # optional; must be the repository, not your profile
 demo: https://example.com # optional
 draft: false
 ---
 
-## Overview
+<Section n="1.0" title="Overview">
+What it is and why it matters.
 
-Writeup in MDX.
+<Diagram caption="FIG 01 // SCREENSHOT" src="/images/projects/my-project/screen.webp" alt="Describe what the image shows" />
+</Section>
+
+<Section n="2.0" title="Architecture">
+<Diagram caption="FIG 02 // HOW IT FITS TOGETHER">
+~~~text
+client ──▶ api ──▶ database
+~~~
+</Diagram>
+</Section>
+
+<Section n="3.0" title="Decisions & trade-offs">
+<Decisions>
+  <Decision n="3.1" title="What you decided" design="What you built" rationale="Why, and what it cost" />
+</Decisions>
+</Section>
+
+<Section n="4.0" title="Results">
+<Benchmarks caption="WHAT WAS MEASURED" columns={['Metric', 'Before', 'After']} rows={[['Cold start', '4.2 min', '34 s']]} highlight={2} />
+
+<Callout label="LESSON">What you learned.</Callout>
+</Section>
+
+<Section n="5.0" title="Implementation excerpts">
+<CodeExcerpt file="src/path/to/file.ts" title="What this shows">
+~~~ts
+// 15–30 lines of real code
+~~~
+</CodeExcerpt>
+</Section>
 ```
+
+Images go in `public/images/projects/<slug>/` (WebP, about 1600 px wide).
 
 ## Add a blog post: `data/writing/<slug>.mdx`
 
@@ -53,13 +99,43 @@ title: My Post
 summary: One-line summary for lists and SEO
 date: 2026-04-14
 updated: 2026-05-01 # optional
-tags: [web, community]
+type: guide # one type, see below
+tags: [web, community] # 1–3 topics, see below
 canonicalUrl: https://... # optional, if cross-posted
 draft: false
 ---
 
 Post body. Reading time is computed automatically.
 ```
+
+**Types and topics are a fixed list** (in `data/schema.ts`), so the filters on `/writing` stay short as you
+publish more. Anything else fails the build with the allowed values listed. Specific words (tool names, events)
+don't need tags: search already covers titles and summaries.
+
+| `type`       | Use for                                                       |
+| ------------ | ------------------------------------------------------------- |
+| `guide`      | Step-by-step how-tos and learning paths                       |
+| `deep-dive`  | Technical explanations of something you built or investigated |
+| `reflection` | Year-in-review posts, lessons learned, personal pieces        |
+| `build-log`  | Hardware or project builds told in stages                     |
+| `case-study` | Academic or archived analytical pieces                        |
+| `note`       | Short, regular updates (e.g. monthly "what I'm learning")     |
+
+| Topic (`tags`) | Covers                                      |
+| -------------- | ------------------------------------------- |
+| `ai`           | AI tools, models, agents                    |
+| `aerospace`    | Rocketry, UAVs, flight                      |
+| `career`       | Placements, jobs, professional skills       |
+| `cloud`        | AWS, deployment, infrastructure             |
+| `community`    | Events, societies, speaking, leadership     |
+| `hardware`     | Raspberry Pi, electronics, homelab hardware |
+| `security`     | Cryptography, CTFs, security practice       |
+| `software`     | Software engineering, architecture, testing |
+| `study`        | Learning, uni life, study techniques        |
+| `tools`        | Terminal, Git, editors, dotfiles            |
+| `web`          | Web development                             |
+
+To add a new topic, add it to `postTopics` in `data/schema.ts`, but only if several posts will use it.
 
 ## Add a garden snippet: `data/garden/<slug>.mdx`
 
@@ -91,7 +167,7 @@ Longer notes, with full code blocks:
   talkTitle: 'Talk title',
   date: '2026-05-20',
   location: 'Brisbane',                 // optional
-  role: 'Speaker',                      // Speaker | Panelist | MC | Host
+  role: 'Speaker',                      // Speaker | Panelist | Moderator | MC | Host
   abstract: '...',                      // optional
   image: { src: '/images/talks/x.webp', alt: 'Liam presenting on stage', caption: 'STAGE // EVENT' }, // optional
   slides: '/resources/x-slides.pdf',    // optional: site path or URL

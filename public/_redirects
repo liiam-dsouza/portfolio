@@ -1,0 +1,9 @@
+# Old site (Astro, until 2026) → this site. Keeps existing links, slides and search results working.
+/posts                                                  /writing                           301
+/posts/:slug                                            /writing/:slug                     301
+/resources                                              /workshops                         301
+/resources/notes/shaping-tomorrows-intelligence         /workshops/docker-n8n              301
+/resources/digital-garden                               /garden                            301
+/resources/digital-garden/:slug                         /garden/:slug                      301
+/resources/learning-paths/get-started-with-web-dev      /writing/get-started-with-web-dev  301
+/projects/personal-website                              /colophon                          301

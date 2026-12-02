@@ -1,0 +1,150 @@
+---
+title: 'Visual Studio Code Configuration'
+summary: 'A minimal, distraction-free VS Code setup'
+description: 'A version-controlled VS Code setup that strips the editor back to just the code: Catppuccin Mocha, relative line numbers, and every panel, badge and highlight I don''t use switched off.'
+date: 2025-12-22
+status: 'PERSONAL // COMPLETED'
+specNo: 'SPEC-003'
+featured: true
+order: 3
+coreMetric:
+  label: CONFIG
+  value: One commented 191-line settings.json and 3 extensions
+tech: [Visual Studio Code, JSON, CSS, Catppuccin]
+tags: [personal, tooling]
+role: Solo
+repo: 'https://github.com/liiam-dsouza/visual-studio-code-configuration'
+cover: '/images/projects/visual-studio-code-configuration/hero.webp'
+---
+
+<Section n="1.0" title="Overview">
+Out of the box, VS Code surrounds your code with an activity bar, a status bar, a minimap, breadcrumbs, tabs, badges, git decorations and a dozen kinds of highlight. Each one is useful to someone, but together they compete with the code for attention.
+
+<Diagram caption="FIG 01 // THE RESULT" src="/images/projects/visual-studio-code-configuration/hero.webp" alt="VS Code with the Catppuccin Mocha theme: no activity bar, status bar or minimap, a single centred tab title and the file explorer on the right" />
+
+This repository is my answer: one `settings.json`, commented line by line, plus three extensions. It turns the editor into a quiet, dark writing surface and, because it's in Git, I can rebuild exactly the same editor on a new machine in a couple of minutes.
+
+The goals were simple: **portable** (copy one file, install three extensions), **documented** (every setting explains itself), **minimal** (if I don't use it, it's hidden) and **consistent** (one colour palette for the theme, icons and UI).
+</Section>
+
+<Section n="2.0" title="Architecture">
+The setup works in three layers, from least to most invasive:
+
+<Diagram caption="FIG 02 // THREE LAYERS">
+```text
+ 1. Native settings     settings.json: hide the UI, tune the editor, quiet the highlights
+        │
+        ▼
+ 2. Theme extensions    Catppuccin Mocha colours + matching file icons
+        │
+        ▼
+ 3. Custom UI Style     injected CSS + Electron window options for what settings can't reach
+                        (macOS traffic-light position, shadows, borders, title padding)
+```
+</Diagram>
+
+- **`settings.json`** is grouped into sections: theme, window, workbench layout, explorer, git, font, editor UI, line numbers, rendering, scrollbars, IntelliSense, colours, custom UI and files. Each setting has an inline comment.
+- **`extensions.txt`** lists the three extensions, so a new machine is one `code --install-extension` loop away.
+- **Custom UI Style** (`subframe7536.custom-ui-style`) handles the last 10%: it injects CSS into VS Code's own interface and sets Electron window options, which ordinary settings can't change.
+</Section>
+
+<Section n="3.0" title="Decisions & trade-offs">
+<Decisions>
+  <Decision
+    n="3.1"
+    title="Hide the chrome, keep the keyboard"
+    design="The activity bar, status bar, minimap, breadcrumbs, sticky scroll, CodeLens and scrollbars are all hidden, and tabs show only the current file."
+    rationale="Everything those panels offer is still a shortcut or the command palette away, so hiding them costs nothing day to day. The trade-off is discoverability: features I don't know a shortcut for are easier to forget."
+  />
+  <Decision
+    n="3.2"
+    title="Relative line numbers"
+    design="The gutter shows each line's distance from the cursor instead of its absolute number."
+    rationale="It makes counted jumps (move down 12 lines, delete 5) instant to read. The cost is that pointing a teammate at 'line 143' needs a glance at the cursor line first."
+  />
+  <Decision
+    n="3.3"
+    title="Quiet the highlights"
+    design="Current-line highlight, occurrence and selection highlights, bracket matching, indent guides, git decorations and all overview-ruler markers are turned off."
+    rationale="Less colour flicker while moving around the file. The trade-off is real: matching-bracket highlights and git change markers occasionally save time, and I accept losing them for a calmer screen."
+  />
+  <Decision
+    n="3.4"
+    title="Inject CSS for what settings can't do"
+    design="Custom UI Style removes shadows and borders, recentres the quick-open box and repositions the macOS window buttons."
+    rationale="It finishes the look in a way no setting can. The cost: it patches VS Code's internals, so an editor update can break it, and changes need a restart."
+  />
+  <Decision
+    n="3.5"
+    title="Manual updates"
+    design="update.mode is set to none, so VS Code never updates itself."
+    rationale="A surprise update can break the injected CSS mid-session, so I update deliberately and check the styling afterwards. The trade-off is that I have to remember to update, including for security fixes."
+  />
+</Decisions>
+</Section>
+
+<Section n="4.0" title="Results">
+<Benchmarks
+  caption="WHAT'S ON SCREEN // DEFAULT VS THIS CONFIG"
+  columns={['Element', 'Default VS Code', 'This config']}
+  rows={[
+    ['Activity bar', 'Visible, left', 'Hidden'],
+    ['Status bar', 'Visible', 'Hidden'],
+    ['Sidebar', 'Left', 'Right'],
+    ['Minimap', 'Visible', 'Hidden'],
+    ['Breadcrumbs and sticky scroll', 'On', 'Off'],
+    ['Tabs', 'One per open file', 'Current file only'],
+    ['Scrollbars and overview-ruler markers', 'Visible', 'Hidden'],
+    ['Line numbers', 'Absolute', 'Relative'],
+    ['Line height', 'Default', '2× font size'],
+  ]}
+  highlight={2}
+/>
+
+<Diagram caption="FIG 03 // EDITING A FILE" src="/images/projects/visual-studio-code-configuration/editing-file.webp" alt="Editing a file with this configuration: code in Catppuccin Mocha colours with italic comments and relative line numbers, and no panels around it" />
+
+Day to day, the editor is just the file I'm working on, with italic comments and generous line spacing. Files save themselves after a short delay, trailing whitespace is trimmed and every file ends with a newline, so formatting noise never shows up in diffs.
+
+<Callout label="LESSON">
+Writing a comment next to every setting found its own bugs. `editor.fontLigatures` is on, but the font is `JetBrainsMonoNL`, the variant built *without* ligatures, so that setting does nothing. And `editor.parameterHints.enabled` is `true` while its comment says "disable". A config file is code, and it rots like code: documenting it is how you notice.
+</Callout>
+
+<Callout label="WHAT I'D CHANGE">
+Two settings trade safety for convenience: automatic updates are off, and `security.workspace.trust.untrustedFiles` is set to `open`, which skips VS Code's prompt for files from untrusted folders. I'd turn the trust prompt back on, and set a monthly reminder to update.
+</Callout>
+</Section>
+
+<Section n="5.0" title="Implementation excerpts">
+**Hiding the chrome.** A handful of native settings removes most of the clutter. No extensions needed.
+
+<CodeExcerpt file="settings.json" title="Workbench layout and visibility">
+```jsonc
+"workbench.activityBar.location": "hidden", // Hide the activity bar (left by default)
+"workbench.statusBar.visible": false,       // Hide the status bar at the bottom
+"workbench.sideBar.location": "right",      // Place the sidebar on the right side
+"workbench.editor.showTabs": "single",      // Only show the current file's tab
+"editor.minimap.enabled": false,            // Disable the minimap
+"breadcrumbs.enabled": false,               // Disable breadcrumbs
+"editor.stickyScroll.enabled": false,       // Disable sticky scroll
+"editor.lineNumbers": "relative",           // Show relative line numbers
+```
+</CodeExcerpt>
+
+**Going past what settings allow.** Custom UI Style injects CSS into VS Code itself and repositions the macOS window buttons, finishing the look.
+
+<CodeExcerpt file="settings.json" title="Custom UI Style">
+```jsonc
+"custom-ui-style.electron": {
+    "titleBarStyle": "hiddenInset",
+    "trafficLightPosition": { "x": 20, "y": 15 }
+},
+"custom-ui-style.stylesheet": {
+    ".notification-toast": "box-shadow: none !important",
+    ".quick-input-widget": "top: 30vh !important",
+    ".editor-widget.find-widget": "box-shadow: none; border-radius: 4px",
+    ".sidebar": "border: none !important",
+    ".title-actions": "display: none !important"
+}
+```
+</CodeExcerpt>
+</Section>

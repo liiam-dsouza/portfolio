@@ -1,0 +1,296 @@
+---
+title: '10 CLI Tools That Make Up My Terminal'
+summary: 'A practical guide to the command-line tools at the core of my terminal: why I use each one, how I have it configured, and how they fit together, all managed as dotfiles with GNU Stow.'
+date: 2026-01-10
+updated: 2026-12-01
+type: guide
+tags: [tools]
+draft: true
+---
+
+Over time, my terminal has become one of the most important tools in my daily workflow. This guide breaks down the CLI tools I rely on most, why I use them, and how I've configured each one to fit the way I work. Rather than aiming for a one-size-fits-all setup, the focus is on a terminal that's fast, expressive and enjoyable to use.
+
+Every config in this post comes straight from my [dotfiles repository](https://github.com/liiam-dsouza/dotfiles), so you can copy whole files or just the parts you like. Everything here is macOS-focused (installs use Homebrew), but almost all of it works on Linux too.
+
+## How the setup is managed: dotfiles and GNU Stow
+
+"Dotfiles" are the config files most tools keep in your home folder: `~/.zshrc`, `~/.gitconfig`, `~/.config/tmux/tmux.conf` and so on. Keeping them in a Git repository means your whole setup is versioned, backed up, and can be rebuilt on a new machine in minutes.
+
+The trick is getting files from the repo into the places tools expect them. I use **[GNU Stow](https://www.gnu.org/software/stow/)**. The repo is a mirror of my home folder, and Stow creates **symlinks** from each file's real location to the copy in the repo:
+
+```text
+~/dotfiles/.zshrc                    →  ~/.zshrc
+~/dotfiles/.config/tmux/tmux.conf    →  ~/.config/tmux/tmux.conf
+~/dotfiles/.config/bat/config        →  ~/.config/bat/config
+```
+
+Because they're symlinks, editing `~/.zshrc` *is* editing the file in the repo. I tweak a setting, then commit it. Setting up a new machine is one command:
+
+```sh
+cd ~/dotfiles && stow .
+```
+
+If a real file is already sitting where Stow wants to put a symlink, it refuses to overwrite it. `stow --adopt .` pulls the existing file into the repo first, and `git diff` then shows you what changed.
+
+My repo also has a `setup.sh` that does a full fresh install: Xcode command line tools, Homebrew, every package in this post, Python and Node, SSH keys, then `stow .`.
+
+## The foundation: terminal, shell and prompt
+
+**Terminal: [Kitty](https://sw.kovidgoyal.net/kitty/).** A fast, GPU-accelerated terminal configured in a single plain-text file. Mine is mostly looks: JetBrains Mono (the Nerd Font version, which includes the icons several tools below rely on), the Catppuccin Mocha theme, some padding, and a translucent, blurred background.
+
+<CodeExcerpt file="~/.config/kitty/kitty.conf">
+```conf
+include themes/catppuccin-mocha.conf
+font_family             JetBrainsMonoNL Nerd Font
+font_size               20.0
+window_padding_width    12 8
+hide_window_decorations titlebar-only
+background_opacity      0.75
+background_blur         32
+```
+</CodeExcerpt>
+
+**Shell: zsh, with [Zinit](https://github.com/zdharma-continuum/zinit) for plugins.** Zinit's *turbo mode* loads plugins in the background after the prompt appears, so I get autosuggestions, syntax highlighting and better completions without a slow shell start:
+
+<CodeExcerpt file="~/.zshrc">
+```zsh
+# Remaining plugins load asynchronously after the prompt appears (turbo mode)
+# syntax-highlighting must be last so it can wrap the other plugins
+zinit wait lucid for \
+    zsh-users/zsh-completions \
+    zsh-users/zsh-autosuggestions \
+    Aloxaf/fzf-tab \
+    atload"zicompinit; zicdreplay" \
+    zdharma-continuum/fast-syntax-highlighting \
+    hlissner/zsh-autopair
+```
+</CodeExcerpt>
+
+**Prompt: [Powerlevel10k](https://github.com/romkatv/powerlevel10k).** It shows git status, the last command's exit code and the current directory without getting in the way, and its *instant prompt* makes the shell feel ready immediately. Run `p10k configure` for a guided setup.
+
+<Callout label="HEADS UP">Powerlevel10k's own README now says the project has very limited support: no new features are planned and most bugs won't be fixed. It still works well, but if you're starting fresh, Starship is the actively developed alternative.</Callout>
+
+## The tools
+
+Install everything below in one go:
+
+```sh
+brew install fzf bat ripgrep fd zoxide tmux lazygit thefuck lsd git-delta
+```
+
+### 1. fzf: fuzzy-find anything
+
+[fzf](https://github.com/junegunn/fzf) is the tool everything else plugs into. Give it any list (files, command history, git branches) and it opens an interactive filter where you type a few letters to narrow it down.
+
+One line in `.zshrc` turns on its shell integration:
+
+<CodeExcerpt file="~/.zshrc">
+```zsh
+eval "$(fzf --zsh)"
+```
+</CodeExcerpt>
+
+That gives you three shortcuts you'll use constantly:
+
+- **Ctrl+R**: fuzzy-search your command history
+- **Ctrl+T**: fuzzy-find a file and paste its path into the current command
+- **Alt+C**: fuzzy-find a directory and `cd` into it
+
+I also use **[fzf-tab](https://github.com/Aloxaf/fzf-tab)** (loaded by Zinit above), which replaces zsh's tab-completion menu with fzf. When I tab-complete a `cd`, it shows a live preview of the folder's contents using `lsd` (tool #9):
+
+<CodeExcerpt file="~/.zshrc">
+```zsh
+zstyle ":fzf-tab:complete:cd:*" fzf-preview "lsd --tree --icon never --color always \$realpath 2>/dev/null | head -50"
+```
+</CodeExcerpt>
+
+### 2. bat: `cat` with syntax highlighting
+
+[bat](https://github.com/sharkdp/bat) is `cat` with syntax highlighting, line numbers and git change markers. I've aliased it over `cat`, with `catp` for when I want plain output to copy from:
+
+<CodeExcerpt file="~/.config/zsh/aliases.zsh">
+```zsh
+alias cat="bat"
+alias catp="bat --plain"
+```
+</CodeExcerpt>
+
+The theme is set in bat's own config file. I keep the Catppuccin Mocha theme file in the dotfiles too:
+
+<CodeExcerpt file="~/.config/bat/config">
+```text
+--theme="Catppuccin Mocha"
+```
+</CodeExcerpt>
+
+<Callout label="TIP">After adding a custom theme to `~/.config/bat/themes/`, run `bat cache --build` so bat (and delta, tool #10) can find it.</Callout>
+
+### 3. ripgrep: search inside files, fast
+
+[ripgrep](https://github.com/BurntSushi/ripgrep) (`rg`) searches file contents across a whole project, extremely quickly. It skips anything in your `.gitignore` by default, so it doesn't waste time in `node_modules` or build folders.
+
+```sh
+rg "useEffect"              # every line containing useEffect, with file and line number
+rg -i "todo" -t ts          # case-insensitive, TypeScript files only
+rg -l "API_KEY"             # just the names of files that match
+```
+
+### 4. fd: find files without memorising `find`
+
+[fd](https://github.com/sharkdp/fd) is a friendlier `find`: sensible defaults, colourful output and, like ripgrep, it respects `.gitignore`.
+
+```sh
+fd config                   # files with "config" in the name
+fd -e pdf                   # every PDF below this folder
+fd -e log -x rm             # find .log files and delete them
+```
+
+### 5. zoxide: a `cd` that learns
+
+[zoxide](https://github.com/ajeetdsouza/zoxide) remembers which folders you visit, so you can jump to them by typing part of the name. I initialise it with `--cmd cd`, which makes it replace `cd` itself, so there's no new command to remember:
+
+<CodeExcerpt file="~/.zshrc">
+```zsh
+eval "$(zoxide init zsh --cmd cd)"
+```
+</CodeExcerpt>
+
+Now `cd portfolio` works from anywhere, as long as I've been there before. `cdi` opens an interactive fzf picker of everywhere I've been.
+
+<Callout label="TIP">Initialise zoxide near the end of your `.zshrc`. If something later in the file changes how directories are changed, zoxide prints a warning asking to be initialised at the end.</Callout>
+
+### 6. tmux: many terminals in one
+
+[tmux](https://github.com/tmux/tmux) splits one terminal window into panes and windows, and keeps sessions running in the background, even if you close the terminal. It's invaluable for running a dev server, tests and an editor side by side, or for SSH sessions that survive a dropped connection.
+
+Every tmux shortcut starts with a *prefix* key. The default, `Ctrl+b`, is awkward to reach, so I moved it to `Ctrl+s`, and made splits use keys that look like what they do:
+
+<CodeExcerpt file="~/.config/tmux/tmux.conf">
+```conf
+unbind C-b
+set -g prefix C-s
+bind C-s send-prefix  # press it twice to send a real Ctrl+s
+
+set -g mouse on
+set -s escape-time 0  # no delay after Esc (important in Vim)
+
+bind r source-file ~/.config/tmux/tmux.conf \; display "Config reloaded!"
+
+bind | split-window -h -c "#{pane_current_path}"  # side by side
+bind - split-window -v -c "#{pane_current_path}"  # one above the other
+
+# Vim-style pane navigation
+bind h select-pane -L
+bind j select-pane -D
+bind k select-pane -U
+bind l select-pane -R
+```
+</CodeExcerpt>
+
+Plugins are managed with [TPM](https://github.com/tmux-plugins/tpm), which my config installs automatically on first launch. I use the Catppuccin theme plus battery and online-status indicators in the status bar.
+
+### 7. LazyGit: Git without the memorisation
+
+[LazyGit](https://github.com/jesseduffield/lazygit) is a full Git interface inside the terminal: stage individual lines, write commits, switch branches, rebase and resolve conflicts with single keystrokes. I'm comfortable with Git commands, but LazyGit is far faster for reviewing big changes and picking exactly what goes into each commit. I launch it with `lzg`, and it uses a Catppuccin Mocha colour scheme to match everything else.
+
+<Diagram caption="LAZYGIT" src="/images/writing/10-cli-tools/lazygit.webp" alt="LazyGit's terminal interface, showing panels for a repository's status, changed files, branches and commits" />
+
+### 8. thefuck: fix the command you just mistyped
+
+Yes, that's really its name. [thefuck](https://github.com/nvbn/thefuck) looks at the command that just failed and suggests a fix: the `sudo` you forgot, a typo in a git subcommand, a missing flag. Type `fuck`, press Enter, done.
+
+Its setup command is slow, so loading it on every new shell adds noticeable delay. My `.zshrc` loads it lazily, only the first time I actually use it:
+
+<CodeExcerpt file="~/.zshrc">
+```zsh
+fuck() {
+    eval "$(thefuck --alias)"
+    unset -f fuck
+    fuck "$@"
+}
+```
+</CodeExcerpt>
+
+<Callout label="HEADS UP">thefuck hasn't had a release since January 2022, and its repository hasn't been updated since mid-2024. It still works for me via Homebrew, but treat it as unmaintained.</Callout>
+
+### 9. lsd: a nicer `ls`
+
+[lsd](https://github.com/lsd-rs/lsd) is `ls` with icons, colours and a built-in tree view, which makes directory listings much easier to scan. It needs a Nerd Font for the icons. My aliases keep the familiar commands:
+
+<CodeExcerpt file="~/.config/zsh/aliases.zsh">
+```zsh
+alias ls="lsd"
+alias ll="lsd -l"
+alias la="lsd -a"
+alias lla="lsd -la"
+alias lt="lsd --tree"
+```
+</CodeExcerpt>
+
+### 10. delta: readable diffs
+
+[delta](https://github.com/dandavison/delta) is a pager for Git that turns diffs into something easy to read: syntax highlighting, line numbers, side-by-side views, and highlighting of exactly which words changed within a line. Once it's set as Git's pager, every `git diff`, `git show` and `git log -p` uses it automatically:
+
+<CodeExcerpt file="~/.gitconfig">
+```ini
+[core]
+    pager = delta
+
+[delta]
+    navigate = true                  # n / N jump between files
+    side-by-side = true
+    line-numbers = true
+    syntax-theme = Catppuccin Mocha  # uses bat's theme (run `bat cache --build` first)
+
+[merge]
+    conflictstyle = diff3            # also show the original version in conflicts
+```
+</CodeExcerpt>
+
+## How they fit together
+
+The real power comes from how small tools compose:
+
+- **fd** finds files and **ripgrep** finds text; **fzf** turns both into interactive pickers.
+- **bat** and **lsd** provide the previews inside those pickers.
+- **zoxide** gets you to the right folder, and **tmux** keeps everything running side by side.
+- **LazyGit** and **delta** make the Git side of all that work fast and readable.
+
+Rather than one "do everything" app, each tool does one job well and can be swapped out on its own.
+
+## A few more small things worth stealing
+
+Some smaller settings from my dotfiles that make a surprising difference:
+
+<CodeExcerpt file="~/.config/zsh/aliases.zsh">
+```zsh
+alias help="tldr"       # short, example-first help pages instead of man
+alias top="btop"        # a much nicer system monitor
+
+# Suffix aliases: type a file's name to open it with the right tool
+alias -s md="bat"
+alias -s json="jless"
+
+# Global aliases: shortcuts usable anywhere in a command
+alias -g G="| grep"     # history G ssh
+alias -g C="| pbcopy"   # cat notes.md C   (copies to the clipboard)
+```
+</CodeExcerpt>
+
+<CodeExcerpt file="~/.zshrc">
+```zsh
+# Shared, de-duplicated history across every open terminal
+HISTSIZE=5000
+setopt sharehistory hist_ignore_all_dups hist_ignore_space
+
+# Ctrl+P / Ctrl+N search history for commands starting with what you've typed
+bindkey "^p" history-search-backward
+bindkey "^n" history-search-forward
+```
+</CodeExcerpt>
+
+## Closing
+
+This setup isn't meant to be prescriptive. It documents the tools and decisions that work best for me right now, and it changes all the time. If you're building your own, borrow ideas selectively and adapt them to how you work.
+
+<Callout label="RELATED">Everything in this post, plus the install script and the rest of my configs, is in my [dotfiles repository on GitHub ↗](https://github.com/liiam-dsouza/dotfiles).</Callout>

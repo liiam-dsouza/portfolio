@@ -1,0 +1,217 @@
+---
+title: 'How Neural Networks Learn: A Hands-On Tour With TensorFlow Playground'
+summary: 'An introduction to neural networks you can play with. Seven small experiments in TensorFlow Playground show what neurons, layers, activation functions, learning rate and regularisation actually do, all in your browser.'
+date: 2026-12-01
+type: guide
+tags: [ai, study]
+draft: true
+---
+
+Most introductions to neural networks start with maths. This one starts with a website you can poke at.
+
+I first ran into neural networks in CAB420 at QUT. I saw how they're used for things like classifiers, and I could follow how the code fits together to build and train a model. But I never fully understood what was happening under the hood: what each value actually did, and how it changed the model you ended up with.
+
+A while after finishing the unit, an Instagram video showed me [TensorFlow Playground](https://playground.tensorflow.org/), and I opened it because it looked cool. Then everything clicked. Changing a value and watching it actually reshape the trained model, right there on screen, was the piece that had been missing.
+
+The Playground is a tiny neural network that runs in your browser. You pick a dataset, set up a network, press play and watch it learn in real time: every neuron, every connection and the decision it's making are drawn on screen as it trains. It's one of the best ways I know to build an intuition for what all the knobs in machine learning actually do.
+
+This guide explains the core ideas, then walks through seven experiments. Each one has a link that opens the Playground with the exact settings already loaded, so you can **open it in another tab, press play and see it for yourself**.
+
+<Callout label="NO SETUP NEEDED">You don't need to install anything or know any maths. If you can read a graph, you can follow along. The Playground is open source (Apache 2.0) and was built by Daniel Smilkov and Shan Carter at Google.</Callout>
+
+---
+
+## What a neural network actually is
+
+A neural network is a function that takes some numbers in and gives a number out, with a lot of adjustable settings inside. **Training** is the process of tuning those settings until the outputs match examples you already know the answers to.
+
+It's built from small, simple pieces called **neurons**. Each neuron does three things:
+
+1. **Multiplies each input by a weight.** A weight says how much that input matters, and whether it pushes the answer up or down.
+2. **Adds them up, plus a bias.** The bias shifts the result, like a starting point.
+3. **Passes the total through an activation function.** This squashes or bends the number, and (as you'll see in experiment 1) it's what lets the network learn anything interesting.
+
+Neurons are arranged in **layers**. The input layer is your data. The **hidden layers** in the middle each take the previous layer's outputs as their inputs. The output layer gives the final answer. Stack enough neurons and layers, and simple pieces combine into surprisingly complex shapes.
+
+The weights and biases are the network's **parameters**: what it learns. The things *you* choose before training, like the number of layers or the learning rate, are called **hyperparameters**. The Playground is basically a panel of hyperparameters.
+
+---
+
+## A tour of the Playground
+
+<Diagram caption="FIG 01 // THE PLAYGROUND, AFTER TRAINING ON THE CIRCLE DATASET" src="/images/writing/neural-networks-playground/anatomy.webp" alt="TensorFlow Playground: data settings on the left, input features X1 and X2, two hidden layers of 4 and 2 neurons connected by blue and orange lines of different thickness, and an output plot where a blue region surrounds the blue dots in the centre and orange covers the ring of orange dots around them. Test loss 0.002, training loss 0.001." />
+
+Reading left to right:
+
+- **Data.** Four classification datasets (circle, XOR, two clusters and a spiral), plus controls for **noise**, the **ratio of training to test data**, and **batch size**.
+- **Features.** The inputs. X₁ and X₂ are each point's coordinates. The others are combinations of them (X₁², X₁X₂, sin(X₁) and so on). Click one to switch it on or off.
+- **Hidden layers.** Use **+** and **−** to add layers (up to 6) and neurons per layer (up to 8). Each small square shows what that neuron has learned to respond to.
+- **Connections.** The lines are weights. **Thickness** is how strong it is; **colour** is the sign. Hover over one to see its value.
+- **Output.** Each dot is a data point, coloured by its real class. The background is the network's prediction for every point on the plane. When the background matches the dots, it has learned the pattern.
+
+Throughout, **orange means negative** and **blue means positive**.
+
+Across the top are the **play, step and reset** buttons, an **epoch** counter (one epoch is one pass through the training data), and the hyperparameters: learning rate, activation, regularisation, and the problem type. Under the output, two numbers tell you how it's going:
+
+- **Training loss:** how wrong the network is on the data it learns from.
+- **Test loss:** how wrong it is on data it has **never seen**. This is the one that matters.
+
+In the Playground, a loss of about **0.5** means the network is doing no better than shrugging, and anything close to **0** means it's almost perfect.
+
+---
+
+## How training works, in one paragraph
+
+Training repeats one loop. The network makes predictions for a **batch** of training points, measures how wrong they were (the **loss**), then works out, for every weight, which direction would make the loss a little smaller. That's **backpropagation**. Each weight is nudged a small step in its direction, which is **gradient descent**. The size of that step is the **learning rate**. Repeat thousands of times, and the network slides downhill towards a good set of weights.
+
+That's it. Everything you change in the Playground affects some part of that loop: what the network can represent, how big its steps are, or what it's being rewarded for.
+
+<Callout label="HOW I TESTED THESE">I ran every experiment below in the real Playground with two different random seeds, for 300 epochs (1,000 for the spiral ones), and quote the losses I got. Each run starts from different random weights, so your numbers will be a bit different, and that variation is part of the lesson.</Callout>
+
+---
+
+## Experiment 1: activation functions
+
+**Why does a network need them?**
+
+Open the circle dataset with a [**linear** activation](https://playground.tensorflow.org/#activation=linear) and press play. Then try the same network with [**tanh**](https://playground.tensorflow.org/#activation=tanh), the default.
+
+<Diagram caption="FIG 02 // LINEAR ACTIVATION (LEFT) VS TANH (RIGHT), SAME NETWORK, 300 EPOCHS" src="/images/writing/neural-networks-playground/activation.webp" alt="Two output plots of the circle dataset. Left: a straight diagonal boundary that splits the plane into orange and blue halves, misclassifying half the points. Right: a rounded blue region that neatly encloses the blue centre, with orange outside." />
+
+| Activation | Test loss after 300 epochs |
+|---|---|
+| Linear | 0.50 (both runs) |
+| Tanh | 0.002 |
+| ReLU | 0.001 to 0.003 |
+| Sigmoid | 0.46 to 0.50 |
+
+With a linear activation, the network can only ever draw a **straight line**, no matter how many layers you add. Stacking linear steps just gives another linear step. The activation function adds a **bend**, and combining bends is what lets the network draw curves like that circle.
+
+The sigmoid result is interesting too: it *can* learn this, but in 300 epochs it barely got started. Its outputs are always positive and it flattens out quickly, which makes learning slow. That's a big reason modern networks mostly use **ReLU** (zero for negative inputs, unchanged otherwise): it's simple, fast and learns well.
+
+**Try:** [ReLU](https://playground.tensorflow.org/#activation=relu) and [sigmoid](https://playground.tensorflow.org/#activation=sigmoid). Hover over the hidden neurons with ReLU: each one learns a straight edge, and the output combines the edges into a shape.
+
+---
+
+## Experiment 2: learning rate
+
+**How big should each step be?**
+
+The learning rate is the size of each nudge in gradient descent. Try the circle dataset with a [tiny learning rate (0.00001)](https://playground.tensorflow.org/#learningRate=0.00001) and then a [huge one (3)](https://playground.tensorflow.org/#learningRate=3).
+
+| Learning rate | Test loss after 300 epochs |
+|---|---|
+| 0.00001 | 0.51 (hasn't moved) |
+| 0.03 (default) | 0.002 |
+| 3 | 0.49 to 0.70, jumping around |
+
+Too small, and the network is technically learning, just so slowly that nothing visibly happens. Too big, and every step overshoots: the loss graph in the top right jumps up and down instead of settling, and the background flickers. The default sits in the useful middle.
+
+Picture walking down a hill in fog. Tiny steps get you there eventually (maybe next year). Giant leaps keep jumping over the valley you're looking for.
+
+**Try:** start at 3, and while it's running, lower it one notch at a time. Watch the loss calm down.
+
+---
+
+## Experiment 3: features vs hidden layers
+
+**Who does the hard work: you or the network?**
+
+Remove the hidden layers completely, so the inputs connect straight to the output. With just [X₁ and X₂](https://playground.tensorflow.org/#networkShape=&x=true&y=true), the network can't separate the circle (test loss 0.50), because a single neuron can only draw a straight line.
+
+Now keep zero hidden layers, but swap the inputs for [X₁² and X₂²](https://playground.tensorflow.org/#networkShape=&x=false&y=false&xSquared=true&ySquared=true). Test loss drops to **0.002**. Since a circle is just x² + y² being small, those two features make the problem easy enough that one neuron solves it.
+
+The XOR dataset (blue in two opposite corners, orange in the other two) works the same way. [With X₁X₂ as the only input](https://playground.tensorflow.org/#dataset=xor&networkShape=&x=false&y=false&xTimesY=true), a network with no hidden layers solves it (test loss 0.002), because X₁X₂ is positive in two opposite corners and negative in the other two.
+
+<Diagram caption="FIG 03 // XOR, SOLVED WITH ONE FEATURE AND NO HIDDEN LAYERS" src="/images/writing/neural-networks-playground/xor.webp" alt="Output plot of the XOR dataset: blue in the top-right and bottom-left quadrants, orange in the other two, matching the dots." />
+
+This is the key idea: **hidden layers learn features for you.** When you add a hidden layer and go back to plain X₁ and X₂, the hidden neurons work out their own useful combinations. Hover over them to see what they've invented. Choosing good inputs by hand is called **feature engineering**, and it was most of the work in machine learning before deep learning made networks good at doing it themselves.
+
+**Try:** XOR with [plain X₁ and X₂ and the default hidden layers](https://playground.tensorflow.org/#dataset=xor). Hover over the hidden neurons and see how they split up the corners.
+
+---
+
+## Experiment 4: depth and the spiral
+
+**What happens when the problem gets hard?**
+
+The spiral is the Playground's hardest dataset: two arms wound around each other. With the [default network](https://playground.tensorflow.org/#dataset=spiral) (two hidden layers of 4 and 2 neurons), even 1,000 epochs only gets the test loss to about **0.41 to 0.43**. It finds a rough blob, not a spiral.
+
+<Diagram caption="FIG 04 // SPIRAL: THE DEFAULT NETWORK (LEFT) VS SIX LAYERS OF EIGHT (RIGHT), 1,000 EPOCHS" src="/images/writing/neural-networks-playground/depth.webp" alt="Two output plots of the spiral dataset. Left: rough orange and blue patches that don't follow the spiral arms. Right: a clean blue and orange spiral that follows both arms." />
+
+Give it [six hidden layers of eight neurons](https://playground.tensorflow.org/#dataset=spiral&networkShape=8,8,8,8,8,8) and it can follow the arms. In one of my runs the test loss reached **0.015**. In the other, the same setup only got to **0.17** in the same time. Deeper networks have more capacity, but they're also harder and slower to train, and where they start (the random initial weights) matters more.
+
+Or take the shortcut from experiment 3: [two layers of eight, plus extra features](https://playground.tensorflow.org/#dataset=spiral&networkShape=8,8&xSquared=true&ySquared=true&xTimesY=true&sinX=true&sinY=true) like sin(X₁). That reached test losses of **0.004 and 0.095** with a much smaller network. Good features let a smaller network do more.
+
+**Try:** press **reset** a few times on the deep network and watch how differently each run goes. Some get stuck for hundreds of epochs, then suddenly click.
+
+---
+
+## Experiment 5: overfitting and regularisation
+
+**When the network gets *too* good.**
+
+So far, more capacity has helped. Now make the data messier: the spiral with **noise at 30** and only **30% of the data used for training**. Give it a big network (four layers of eight) with lots of features, and tick **Show test data** so you can see the points it isn't trained on. [Open it here](https://playground.tensorflow.org/#dataset=spiral&noise=30&percTrainData=30&networkShape=8,8,8,8&xSquared=true&ySquared=true&xTimesY=true&sinX=true&sinY=true&showTestData=true).
+
+After 1,000 epochs, the **training loss was 0.05 to 0.06** but the **test loss was 0.32 to 0.42**. That gap is **overfitting**: the network has memorised its training points, noise and all, instead of learning the spiral. Look at the output and you'll see odd islands and twisty boundaries wrapped around individual points.
+
+The classic fix is **regularisation**: a penalty for large weights, which pushes the network towards simpler shapes. [Turn on L2 regularisation at 0.003](https://playground.tensorflow.org/#dataset=spiral&noise=30&percTrainData=30&networkShape=8,8,8,8&xSquared=true&ySquared=true&xTimesY=true&sinX=true&sinY=true&showTestData=true&regularization=L2&regularizationRate=0.003) and run the same setup again.
+
+<Diagram caption="FIG 05 // NO REGULARISATION (LEFT) VS L2 AT 0.003 (RIGHT), TRAINING AND TEST POINTS SHOWN" src="/images/writing/neural-networks-playground/regularisation.webp" alt="Two output plots of a noisy spiral. Left: a jagged boundary with stray islands of colour around individual points. Right: a smoother spiral boundary with fewer islands." />
+
+In one of my runs, the test loss fell from **0.32 to 0.13**. In the other, it barely moved (**0.42 to 0.37**). Regularisation isn't magic: too little does nothing, and too much flattens the network until it can't learn anything. Like the learning rate, it's a dial you tune by watching the **test** loss.
+
+The two other cures for overfitting: **more data** (drag the training ratio back up) and **a smaller network**. Try both.
+
+**Try:** push the regularisation rate up to 0.3 and watch the network give up, with every connection fading to nothing. **L1** regularisation does something different: it pushes most weights to exactly zero, so watch connections disappear entirely and see which inputs it decides it doesn't need.
+
+---
+
+## Experiment 6: batch size and noise
+
+**How much the data wobbles.**
+
+The [default circle](https://playground.tensorflow.org/) is very easy, so use it to get a feel for the two data sliders:
+
+- **Batch size** is how many points the network looks at before each nudge. Drag it to **1**, and the loss graph gets noisy, because each step is based on a single point. Drag it to **30**, and it's smoother, with fewer (but better-informed) steps per epoch. Real training uses batches for exactly this balance between speed and stability.
+- **Noise** blurs the boundary between the classes. Turn it up and some points are on the "wrong" side, and no network can (or should) get every one right. A loss that won't drop to zero isn't always a bad network; sometimes the data just isn't that clean.
+
+---
+
+## Experiment 7: regression
+
+Everything so far was **classification**: pick orange or blue. Switch **Problem type** to [**regression**](https://playground.tensorflow.org/#problem=regression), and the network predicts a number for each point instead, shown as a smooth colour. The same ideas apply: the activation, layers, learning rate and regularisation all behave the same way. Try the second regression dataset (two blobs) and see how many neurons it needs.
+
+---
+
+## Cheat sheet
+
+| Setting | What it controls | Too low | Too high |
+|---|---|---|---|
+| **Learning rate** | The size of each training step | Learns painfully slowly | Loss jumps around and never settles |
+| **Activation** | The bend each neuron adds | Linear: straight lines only | (Sigmoid and tanh learn slowly in deep networks) |
+| **Hidden layers and neurons** | How complex a shape it can learn | Can't fit the pattern (underfitting) | Slow to train, memorises noise (overfitting) |
+| **Features** | What the network starts with | It has to invent everything itself | Unneeded features add noise |
+| **Regularisation rate** | The penalty for large weights | Overfitting | Too simple to learn anything |
+| **Batch size** | How many points per step | Noisy, jittery training | Fewer updates per epoch |
+| **Training ratio** | How much data it learns from | Easy to overfit | Less data left to test honestly |
+
+The one rule underneath all of it: **trust the test loss, not the training loss.**
+
+---
+
+## What the Playground doesn't show you
+
+It's a toy, on purpose. Real networks are bigger in every direction:
+
+- **Inputs:** two numbers here, versus thousands of pixels or words in a real model.
+- **Parameters:** a few dozen here, versus millions to billions.
+- **Training:** the Playground uses plain gradient descent. Real training uses smarter optimisers (like Adam), plus tricks like dropout and normalisation, and runs on GPUs for hours or weeks.
+
+But the core loop is exactly the same: predict, measure the loss, nudge every weight downhill, repeat. If you understand what's happening on this screen, you understand what's happening inside much bigger models too. For one example, my [Property Tycoon reinforcement learning project](/projects/property-tycoon-rl) trains a small neural network to play a board game, and every knob in it is one you've just used.
+
+## Where to go next
+
+- **[3Blue1Brown's neural networks series](https://www.3blue1brown.com/topics/neural-networks)**: the best visual explanation of backpropagation and gradient descent, when you're ready for the maths.
+- **[Google's Machine Learning Crash Course](https://developers.google.com/machine-learning/crash-course)**: a free course that uses the Playground in its exercises and goes on to real code.
+- **The Playground itself**: try to beat my spiral numbers with the **smallest** network you can. It's harder than it sounds, and you'll learn more from it than from any article.

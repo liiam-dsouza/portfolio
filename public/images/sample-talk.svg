@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Placeholder for a stage photo">
-  <rect width="1600" height="900" fill="#1a1a1a"/>
-  <g fill="none" stroke="#5b6070" stroke-width="4"><path d="M0 0 1600 900M1600 0 0 900"/></g>
-  <rect x="520" y="360" width="560" height="180" fill="#1a1a1a" stroke="#f4f4f5" stroke-width="6"/>
-  <text x="800" y="440" fill="#f4f4f5" font-family="monospace" font-size="56" font-weight="700" text-anchor="middle">SAMPLE // TALK PHOTO</text>
-  <text x="800" y="500" fill="#a0a5b5" font-family="monospace" font-size="30" text-anchor="middle">replace in data/speaking.ts</text>
-</svg>

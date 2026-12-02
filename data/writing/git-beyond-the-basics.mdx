@@ -1,0 +1,39 @@
+---
+title: 'Git Beyond add, commit and push'
+summary: 'The Git skills that save you when things go wrong: rebasing, finding the commit that broke something, and getting back work you thought you lost.'
+date: 2026-12-01
+type: guide
+tags: [tools]
+draft: true
+---
+
+<Callout label="DRAFT OUTLINE">This is a planning outline, not a finished post. Fill in each section, delete the guidance bullets, remove every TODO(Liam), then delete `draft: true` from the frontmatter to publish.</Callout>
+
+## Who this is for
+
+- Students who can commit and push, but panic when something goes wrong.
+
+## Reading history
+
+- git log --oneline --graph, git show, git blame. Your l and la aliases.
+
+## Undoing things safely
+
+- restore, reset (soft, mixed, hard) and revert, and when to use each.
+- Careful: get the --mixed behaviour right (it unstages).
+
+## Rebasing
+
+- Why pull --rebase (in your gitconfig), interactive rebase to tidy commits.
+
+## Finding the bug: git bisect
+
+- A worked example on a small repo.
+
+## Getting lost work back
+
+- git reflog: the safety net almost nobody knows about.
+
+## Quality-of-life settings
+
+- delta, diff3 conflicts, autoStash, autoSetupRemote, all from your dotfiles.

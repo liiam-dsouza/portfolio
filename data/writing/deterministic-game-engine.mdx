@@ -1,0 +1,39 @@
+---
+title: 'Why I Rebuild Every Game From a Seed'
+summary: 'One design choice in my Property Tycoon engine, determinism, made stateless servers, tiny replays and reproducible bug reports all fall out for free.'
+date: 2026-12-01
+type: deep-dive
+tags: [software, ai]
+draft: true
+---
+
+<Callout label="DRAFT OUTLINE">This is a planning outline, not a finished post. Fill in each section, delete the guidance bullets, remove every TODO(Liam), then delete `draft: true` from the frontmatter to publish.</Callout>
+
+## What "deterministic" means here
+
+- Same seed + same list of actions = exactly the same game, every time.
+- Where randomness lives (dice, card shuffles) and how it is seeded.
+
+## Design: an engine that pauses instead of calling out
+
+- The engine stops at each decision and waits for an action, rather than calling player code.
+- The fixed set of 104 discrete actions and the legal-action mask.
+
+## Benefit 1: stateless game servers
+
+- A session is just a seed plus an action list, stored in Valkey.
+- Any API container can serve any move; a lost container loses nothing.
+
+## Benefit 2: replays for free
+
+- The event log is the replay: about 60 KB gzipped (report table 4.1).
+- Include a screenshot of the replay viewer.
+
+## Benefit 3: reproducible bugs
+
+- TODO(Liam): a real bug you reproduced from a seed, if you have one.
+
+## The trade-off
+
+- Rebuilding a game on every move costs CPU. Was it ever a problem in practice?
+- Engine changes break old replays: the schema version on models.

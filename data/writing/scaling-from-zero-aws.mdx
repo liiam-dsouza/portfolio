@@ -1,0 +1,52 @@
+---
+title: 'Scaling From Zero: Autoscaling ML Training on AWS'
+summary: 'Why target tracking cannot scale out from zero, how late metrics made the first job wait four minutes, and the request-based start that cut it to 34 seconds.'
+date: 2026-12-01
+type: deep-dive
+tags: [cloud, software]
+draft: true
+---
+
+<Callout label="DRAFT OUTLINE">This is a planning outline, not a finished post. Fill in each section, delete the guidance bullets, remove every TODO(Liam), then delete `draft: true` from the frontmatter to publish.</Callout>
+
+## The problem
+
+- Two very different workloads: bursty, CPU-heavy training vs fast interactive requests.
+- Goal: training costs nothing when idle, but the first job should not wait long.
+- Source material: CAB432 report, sections 2.4, 3.4 and 6 (Reflection).
+
+## Attempt 1: target tracking on backlog per worker
+
+- What the ECS docs recommend for queue workers.
+- Why it fails at zero workers: the ratio is undefined.
+
+## Attempt 2: step scaling with two alarms
+
+- The scale-out alarm that fired whenever every worker was busy (one job scaled to three workers).
+- Fix: scale out on waiting jobs only.
+- Metric math for scale-in when PutMetricData was denied.
+
+## The real bottleneck: SQS metrics arrive late
+
+- Measured: about 4.2 minutes from queued to running.
+- Include the 10-job burst chart (report figure 3.4) as an image.
+
+## Request-based start
+
+- The API sets desiredCount to 1 when it queues a job. Reuse the wake.py excerpt from the Property Tycoon writeup.
+- The Valkey lock that debounces bursts of requests.
+- Result: 34 seconds.
+
+## The race I created, and scale-in protection
+
+- Late metrics scaling the brand-new worker straight back in.
+- ECS task scale-in protection: on while working, on for 5 minutes at start-up, off when idle.
+
+## What I would do differently
+
+- Build observability first (from the report reflection).
+- Fargate Spot, smaller images. TODO(Liam): anything else?
+
+## Takeaways
+
+- Three short bullets a reader can apply to their own queue-based system.

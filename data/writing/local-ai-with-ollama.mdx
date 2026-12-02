@@ -1,0 +1,297 @@
+---
+title: 'Running AI Locally: A Student Guide to Ollama'
+summary: 'How to run capable AI models on your own laptop, for free and without sending your notes to anyone: install Ollama, pick a model, use it from the terminal, then plug it into Open WebUI, n8n, Obsidian, VS Code and your own code.'
+date: 2026-12-01
+type: guide
+tags: [ai, tools]
+draft: true
+---
+
+Whenever I show people my setup, the question I get most is "wait, that's running on your laptop?" It is. No subscription, no API key, nothing leaving the machine. This guide is the answer I keep giving in person, written down: how to get a local model running, how to talk to it, and how to plug it into the apps you already use.
+
+TODO(Liam): one or two sentences on your own setup (machine, RAM, which models you run day to day, and what you mostly use them for).
+
+---
+
+## Why run AI locally
+
+- **Privacy.** Your prompts, notes and documents never leave your computer. That matters for assignment drafts, work documents and anything you'd rather not paste into a website.
+- **Cost.** Once it's downloaded, a model is free to use as much as you like. No rate limits and no monthly bill.
+- **It works offline.** On a plane, on bad campus Wi-Fi, anywhere.
+- **You learn how it works.** Choosing model sizes, watching memory use and tweaking settings teaches you more about how language models behave than any chat website will.
+
+The trade-off is that local models are smaller than the big hosted ones, so they're less capable. More on that [at the end](#where-local-models-fall-short).
+
+---
+
+## What Ollama is
+
+[Ollama](https://ollama.com) is a free, open-source tool that downloads AI models and runs them on your computer. Think of it as an app store and engine in one: you ask for a model by name, it fetches it, and then it runs it in the background.
+
+It also runs a small **local server** at `http://localhost:11434`. That's the part that makes it so useful: any app on your computer that knows how to talk to Ollama (and plenty do) can use your local models. Install it once, and everything else in this guide plugs into it.
+
+---
+
+## What your laptop can run
+
+The main limit is **memory**. A model has to fit in your RAM (or your graphics card's VRAM) while it runs. Model sizes are given in **parameters**, written like `3b` (3 billion) or `8b`.
+
+| Your memory | What runs comfortably | Good for |
+|---|---|---|
+| 8 GB | 1B to 4B models | Quick questions, summaries, rewording |
+| 16 GB | Up to about 8B, maybe 14B | A solid everyday assistant |
+| 32 GB or more | 14B to 32B models | Noticeably better reasoning and writing |
+
+TODO(Liam): check these ranges against current models and your own experience before publishing.
+
+A few things that help:
+
+- **Apple Silicon Macs** (M1 and later) are great at this, because the CPU and GPU share memory. A 16 GB MacBook Air runs 8B models well.
+- **Windows and Linux** machines with an NVIDIA graphics card run models much faster when they fit in the card's VRAM. Without one, Ollama uses your CPU: it still works, just slower.
+- Leave some headroom. Your browser and everything else need memory too.
+
+### Quantisation, simply
+
+Ollama's models are usually **quantised**: their numbers are stored with less precision (often 4 bits instead of 16) to make them about a quarter of the size. You lose a little quality and gain a lot of speed and memory. This is why an 8B model is only about a 5 GB download, and it's what makes running these on a laptop practical at all. The defaults are a sensible balance, so you don't need to touch this to get started.
+
+---
+
+## Install Ollama
+
+- **macOS and Windows:** download the installer from [ollama.com/download](https://ollama.com/download) and run it. Ollama sits in your menu bar or system tray and starts with your computer.
+- **Linux:** run the official install script:
+
+```sh
+curl -fsSL https://ollama.com/install.sh | sh
+```
+
+Check it worked by opening a terminal and running:
+
+```sh
+ollama --version
+```
+
+On macOS and Windows, the Ollama app also has its own simple chat window, which is a fine place to start. The rest of this guide uses the terminal, because that's where you can see what's going on.
+
+---
+
+## Install a model
+
+Browse models at [ollama.com/search](https://ollama.com/search). Each model has a page listing its sizes (tags) and what it's good at. Download one with `pull`:
+
+```sh
+ollama pull llama3.2
+```
+
+That gets the default size. For a specific size, add a tag after a colon:
+
+```sh
+ollama pull qwen3:8b
+```
+
+Some good places to start:
+
+| Model | Sizes | Why pick it |
+|---|---|---|
+| `llama3.2` | 1B, 3B | Small and fast. Runs on almost anything, and supports tool calling. |
+| `qwen3` | 0.6B to 32B | Strong all-rounder with tool calling. Pick the size that fits your memory. |
+| `gemma3` | 1B to 27B | Good writing, and the 4B and larger sizes can read images. |
+| `qwen2.5-coder` | 0.5B to 32B | Tuned for code. |
+| `deepseek-r1` | 1.5B to 70B | "Thinks" out loud before answering. Slower, better at step-by-step problems. |
+| `nomic-embed-text` | | Not a chat model: turns text into numbers for searching documents (see [chatting with your documents](#open-webui-a-chatgpt-style-interface)). |
+
+TODO(Liam): check this list is still current and swap in the models you actually recommend.
+
+If you're not sure, start with a small model, see how fast it feels, then try the next size up.
+
+---
+
+## Use it from the command line
+
+### Chat
+
+```sh
+ollama run llama3.2
+```
+
+This downloads the model if you don't have it, then drops you into a chat. Type a message and press Enter. A few handy commands inside the chat:
+
+- `/bye` to exit (or Ctrl+D)
+- `/?` to list every command
+- `/set system "You are a patient tutor. Explain things simply."` to give it standing instructions
+- Wrap text in `"""` to paste in something that spans several lines
+
+### One-off questions
+
+You don't have to open a chat. Pass the prompt straight in and you get one answer back:
+
+```sh
+ollama run llama3.2 "Explain recursion in two sentences."
+```
+
+### Pipe things into it
+
+This is where the terminal really shines. Anything you can print, you can send to a model:
+
+```sh
+ollama run llama3.2 "Summarise these lecture notes as 5 dot points:" < week-3-notes.md
+```
+
+```sh
+git diff --staged | ollama run qwen2.5-coder "Write a short commit message for this diff."
+```
+
+### Manage your models
+
+| Command | What it does |
+|---|---|
+| `ollama list` | Every model you've downloaded, and its size |
+| `ollama ps` | Which models are loaded in memory right now |
+| `ollama stop llama3.2` | Unload a model to free memory |
+| `ollama rm llama3.2` | Delete a model from disk |
+| `ollama show llama3.2` | Details: size, context length, what it supports |
+
+Models stay loaded for about five minutes after you last use them, then unload themselves, so you don't need to stop them by hand.
+
+---
+
+## Use it in other apps
+
+Every app below talks to the same Ollama server at `http://localhost:11434`. You only download a model once, and every app can use it.
+
+<Callout label="OLLAMA + DOCKER">If an app runs in Docker and Ollama runs on your computer, use `http://host.docker.internal:11434` instead. Inside a container, `localhost` means the container itself, not your computer.</Callout>
+
+### Open WebUI: a ChatGPT-style interface
+
+[Open WebUI](https://openwebui.com) gives you a polished chat interface in your browser, on top of your local models: chat history, switching models mid-conversation, uploading documents and images, and saved prompts. If you want something that feels like ChatGPT, this is it.
+
+The easiest way to run it is with [Docker Desktop](https://www.docker.com/products/docker-desktop/). With Ollama already running, paste this into a terminal:
+
+```sh
+docker run -d -p 3000:8080 \
+  --add-host=host.docker.internal:host-gateway \
+  -v open-webui:/app/backend/data \
+  --name open-webui --restart always \
+  ghcr.io/open-webui/open-webui:main
+```
+
+(On Windows PowerShell, put it all on one line and remove the `\` characters.)
+
+Then open [http://localhost:3000](http://localhost:3000). The first account you create becomes the admin account. It's stored on your computer, not online. Your Ollama models appear in the model picker at the top.
+
+Things worth trying:
+
+- **Chat with your documents.** Drag a PDF or your notes into the chat and ask questions about them. Open WebUI finds the relevant parts and hands them to the model, all locally.
+- **Compare models.** Select more than one model and they answer side by side, which is a great way to find out which one suits you.
+- **Custom assistants.** Under **Workspace**, create a "model" with your own system prompt, like a study buddy that quizzes you or an editor that only fixes grammar.
+
+TODO(Liam): a screenshot of your Open WebUI setup would help here.
+
+### n8n: automations and AI agents
+
+[n8n](https://n8n.io) is a visual automation tool: you connect boxes to build workflows, like "when an email arrives, summarise it and send it to Discord". Its **AI Agent** node can use Ollama as its brain.
+
+In n8n, add an **Ollama Chat Model** node, create a credential with the Base URL `http://localhost:11434` (or the Docker address above), and pick your model. For agents that use tools, pick a model with the **tools** tag on Ollama's site, like `llama3.2` or `qwen3`.
+
+I've written two full workshops that walk through this step by step:
+
+- [Build a Pokédex AI Agent with n8n](/workshops/pokedex-agent): an agent that looks up real Pokémon data and answers through a web page.
+- [Docker + n8n](/workshops/docker-n8n): an agent that can search the web through Docker's MCP tools.
+
+### Obsidian: chat with your notes
+
+If you keep notes in [Obsidian](https://obsidian.md), the [Copilot for Obsidian](https://github.com/logancyang/obsidian-copilot) plugin can use Ollama to summarise notes, turn rough notes into outlines, and answer questions across your whole vault, without your notes leaving your laptop. I cover this and other study tools in [AI tools for students](/writing/ai-tools-for-students).
+
+### VS Code: a local coding assistant
+
+Extensions like [Continue](https://continue.dev) add chat and autocomplete to VS Code using your Ollama models. Pick a coding model such as `qwen2.5-coder`. It won't match the big hosted assistants, but it's free, private and works offline.
+
+### Your own code
+
+Ollama has an official Python library:
+
+```sh
+pip install ollama
+```
+
+```python
+from ollama import chat
+
+response = chat(
+    model="llama3.2",
+    messages=[{"role": "user", "content": "Give me three revision tips for exams."}],
+)
+print(response.message.content)
+```
+
+Ollama also speaks the same language as OpenAI's API, so most code and tools written for OpenAI work with a local model by changing two settings:
+
+```python
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:11434/v1", api_key="ollama")  # the key is required but ignored
+
+response = client.chat.completions.create(
+    model="llama3.2",
+    messages=[{"role": "user", "content": "What is a hash table?"}],
+)
+print(response.choices[0].message.content)
+```
+
+Or call it directly from a terminal (macOS, Linux or WSL):
+
+```sh
+curl http://localhost:11434/api/chat -d '{
+  "model": "llama3.2",
+  "messages": [{ "role": "user", "content": "Why is the sky blue?" }],
+  "stream": false
+}'
+```
+
+That compatibility is the real superpower: if an app lets you set a "custom OpenAI endpoint" or "base URL", it can probably use Ollama.
+
+---
+
+## Practical ways to use it
+
+Some things I find local models genuinely good at:
+
+- **Summarise and restructure.** Lecture notes into dot points, a long article into a paragraph, a messy brain dump into an outline.
+- **Quiz yourself.** Paste in your notes and ask for ten exam-style questions, then ask it to mark your answers.
+- **Explain code or errors.** Paste a stack trace or a function you don't understand.
+- **Rewrite and proofread.** Make an email more formal, shorten a paragraph, fix grammar.
+- **Private documents.** Ask questions about contracts, payslips, medical letters or work files you'd never upload to a website.
+- **Small scripts and automations.** Commit messages, file renaming ideas, tagging or sorting text in an n8n workflow, without paying per request.
+- **Brainstorm offline.** Project names, essay angles or test cases, on a plane or anywhere without Wi-Fi.
+
+TODO(Liam): add one or two examples of what you actually use it for, since that's what people asked about when they saw your setup.
+
+---
+
+## Tips and common problems
+
+- **It's slow.** Try a smaller model, close other heavy apps, and check `ollama ps`: if the **PROCESSOR** column says CPU rather than GPU, the model didn't fit in your graphics memory.
+- **It forgets the start of a long document.** Models only read a limited amount of text at once (the **context length**). Ollama's default is small to save memory. Raise it in the Ollama app's settings, or set the `OLLAMA_CONTEXT_LENGTH` environment variable (for example `8192`), at the cost of more memory.
+- **An app can't connect.** Check Ollama is running (`ollama list` should work), and use the `host.docker.internal` address if the app is in Docker.
+- **Using it from another device.** By default Ollama only accepts connections from your own computer. Setting `OLLAMA_HOST=0.0.0.0` lets other devices on your network use it, which is handy for a home server, but there's no password, so only do it on a network you trust.
+
+---
+
+## Where local models fall short
+
+Be honest with yourself about the trade-offs:
+
+- **Reasoning and knowledge.** A model that fits on a laptop is much smaller than the ones behind ChatGPT, Claude or Gemini. It makes more mistakes, and it will confidently make things up. Check anything that matters.
+- **Tool use.** Small models are noticeably worse at deciding when and how to use tools, which matters for agents. If an n8n agent ignores its tools, the model is usually why.
+- **Speed.** Without a good GPU, longer answers take a while.
+- **No live knowledge.** A model only knows what it was trained on, and it can't browse the web unless you give it a tool to.
+
+My rule of thumb: use a local model for private, everyday and repetitive tasks, and a hosted model when you need the best possible answer and the content isn't sensitive.
+
+---
+
+## Where to go next
+
+- **Try the next size up.** If a model feels too weak, the jump from 3B to 8B (or 8B to 14B) is often bigger than you'd expect.
+- **Build something.** Wire a model into a small Python script or an [n8n workflow](/workshops/pokedex-agent) that solves a real annoyance in your week.
+- **Read the docs.** [Ollama's documentation](https://docs.ollama.com) covers the full API, custom models with a `Modelfile`, and every setting.

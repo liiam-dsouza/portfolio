@@ -11,9 +11,9 @@ export default {
     "Liam D'Souza: Software Engineering student at QUT, community leader and builder. Projects, writing, talks and workshops.",
   email: 'hello@liamdsouza.com',
   pgp: {
-    // TODO(Liam): add your 40-hex-char fingerprint and drop the key at public/pgp.asc.
-    // While null, the footer PGP item shows a dev-only hint and is hidden in production.
-    fingerprint: null,
+    // RSA 4096 key, created 2026-09-09. public/pgp.asc is its exported public key:
+    // gpg --armor --export-options export-minimal --export <fingerprint> > public/pgp.asc
+    fingerprint: 'FDCD714564120D29415E95A76C71C8D49A25AB3E',
     publicKeyPath: '/pgp.asc',
   },
   // TODO(Liam): verify handles.
@@ -25,9 +25,11 @@ export default {
   // TODO(Liam): confirm you're seeking roles, or set enabled: false.
   status: { enabled: true, label: 'OPEN_TO_GRADUATE_ROLES // 2027' },
   // TODO(Liam): add public/liam-dsouza-cv.pdf and set cv: '/liam-dsouza-cv.pdf'.
-  cv: null,
+  cv: '/liam-dsouza-cv.pdf',
   // TODO(Liam): set to the site's source repo URL if it's public.
   repo: undefined,
+  // First commit of this repo. TODO(Liam): change to the launch date if you prefer.
+  uptimeSince: '2026-11-30',
   nav: [
     { label: 'PROJECTS', to: '/projects' },
     { label: 'WRITING', to: '/writing' },
@@ -36,6 +38,44 @@ export default {
     { label: 'GARDEN', to: '/garden' },
     { label: 'ABOUT', to: '/about' },
     { label: 'CONTACT', to: '/contact' },
+  ],
+  footer: [
+    {
+      heading: 'EXPLORE',
+      links: [
+        { label: 'About', href: '/about' },
+        { label: 'Projects', href: '/projects' },
+        { label: 'Writing', href: '/writing' },
+        { label: 'Garden', href: '/garden' },
+      ],
+    },
+    {
+      heading: 'TAKE PART',
+      links: [
+        { label: 'Workshops', href: '/workshops' },
+        { label: 'Speaking', href: '/speaking' },
+        { label: 'Community', href: '/community' },
+        { label: 'Contact', href: '/contact' },
+      ],
+    },
+    {
+      heading: 'BEHIND THE SCENES',
+      links: [
+        { label: 'Now', href: '/now' },
+        { label: 'Uses', href: '/uses' },
+        { label: 'Colophon', href: '/colophon' },
+        { label: 'RSS feed', href: '/rss.xml' },
+      ],
+    },
+    {
+      heading: 'SECRETS',
+      links: [
+        { label: 'Terminal', href: '/terminal' },
+        { label: 'Achievements', href: '/achievements' },
+        { label: 'Capture the flag', href: '/flag' },
+        { label: 'Hire me', href: '/hire-me' },
+      ],
+    },
   ],
   analytics: { provider: null },
   seo: { titleTemplate: "%s // Liam D'Souza" },

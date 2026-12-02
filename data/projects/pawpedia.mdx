@@ -1,0 +1,174 @@
+---
+title: 'PawPedia'
+summary: 'JavaFX desktop app for managing pets and reminders'
+description: 'A team-built desktop app for pet owners to keep their pets'' details in one place and never miss a vet visit, feed or walk. I owned the repository, build and CI pipeline.'
+date: 2024-10-23
+status: 'ASSIGNMENT // COMPLETED'
+specNo: 'SPEC-002'
+featured: true
+order: 2
+coreMetric:
+  label: TESTING
+  value: 40 JUnit tests run in CI on every pull request
+tech: [Java 17, JavaFX 21, SQLite, JDBC, Maven, JUnit 5, GitHub Actions]
+tags: [uni, java, desktop, teamwork]
+role: Repository owner, build & CI, UI styling
+team: CAB302 student team
+repo: 'https://github.com/liiam-dsouza/PawPedia'
+cover: '/images/projects/pawpedia/hero.webp'
+---
+
+<Section n="1.0" title="Overview">
+PawPedia is a desktop app for pet owners. You sign up, add your cats and dogs (name, breed, date of birth, a photo), and set reminders for each of them: a one-off vet appointment, a daily feed, a monthly flea treatment. The home screen shows your pets and what's coming up next.
+
+<Diagram caption="FIG 01 // PAWPEDIA" src="/images/projects/pawpedia/hero.webp" alt="The PawPedia logo: the word PawPedia with paw prints in place of the A characters, on a green background" />
+
+We built it as a team over seven weeks for CAB302 (Agile Software Engineering) at QUT. The unit was as much about *how* a team ships software as the software itself, so the interesting part is the process: an MVC JavaFX app, a SQLite database behind data-access interfaces, and a branch, pull request and CI workflow so five people could work on one codebase without breaking it.
+
+My part was the foundations and the finish. I set up the repository and Maven project, wrote the GitHub Actions pipeline, moved the test suite to JUnit 5, reviewed and merged the team's pull requests, and styled the login, register, add-pet and pet-info screens.
+</Section>
+
+<Section n="2.0" title="Architecture">
+<Diagram caption="FIG 02 // LAYERS">
+```text
+ FXML views + CSS       login, register, home, add/edit pet, pet info, reminders
+        │
+        ▼
+ Controllers            LoginController, HomeScreenController, ReminderController, …
+        │  talk only to interfaces
+        ▼
+ DAO interfaces         IUserDAO, IReminderDAO, …
+        │                      │
+        ▼                      ▼
+ SQLite DAOs            Mock DAOs (in-memory, for tests)
+        │
+        ▼
+ SqliteConnection       one shared JDBC connection (singleton)
+        │
+        ▼
+ pawdedia.db            users, pets, pet-user links, reminders
+```
+</Diagram>
+
+- **Views** are FXML layouts with their own CSS files, so screens can be restyled without touching Java.
+- **Controllers** handle input and validation. Registration, for example, checks the username is free, the preferred name is valid and the password is at least 8 characters, and highlights the offending field in red.
+- **Data access** goes through DAO interfaces. The app uses the SQLite implementations; a mock reminder DAO keeps everything in memory.
+- **Storage** is a single local SQLite file, reached through one shared connection. Every query is a prepared statement.
+- **Build and CI:** Maven builds and tests the app, and GitHub Actions runs the same build on every push and pull request to the `integration` branch.
+</Section>
+
+<Section n="3.0" title="Decisions & trade-offs">
+<Decisions>
+  <Decision
+    n="3.1"
+    title="MVC with FXML views"
+    design="Each screen is an FXML layout plus a CSS file, wired to its own controller class."
+    rationale="Layout, styling and behaviour live in separate files, so teammates could work on a screen's look and its logic at the same time without merge conflicts. The cost is more files per screen and some boilerplate wiring."
+  />
+  <Decision
+    n="3.2"
+    title="Data access behind interfaces"
+    design="Controllers depend on IUserDAO, IReminderDAO and friends, never on SQLite directly."
+    rationale="The storage can be swapped without touching the UI, and tests can use an in-memory mock instead of a real database file. We only went partway: a mock exists for reminders, but most tests still hit SQLite."
+  />
+  <Decision
+    n="3.3"
+    title="One shared SQLite connection"
+    design="A singleton SqliteConnection opens the database once and every DAO reuses it."
+    rationale="SQLite is embedded, so there's no server to install for a desktop app, and one connection avoids file-locking surprises. The trade-off is global state: tests that touch it depend on a real file on disk, which is exactly what broke in CI (see 4.0)."
+  />
+  <Decision
+    n="3.4"
+    title="Pull requests into an integration branch, gated by CI"
+    status="SET UP BY ME"
+    design="Everyone worked on feature branches and opened pull requests into integration; GitHub Actions built and tested every one with Maven on JDK 17."
+    rationale="With five people committing, a broken build would block everyone. CI caught failures before merge and gave reviewers a green tick to trust. The overhead was small: every change went through a PR, which also meant every change got a second pair of eyes."
+  />
+  <Decision
+    n="3.5"
+    title="Prepared statements for every query"
+    design="All inserts, updates and lookups use JDBC PreparedStatement with bound parameters."
+    rationale="User input never becomes part of the SQL string, which rules out SQL injection from the login and register forms."
+  />
+</Decisions>
+</Section>
+
+<Section n="4.0" title="Results">
+<Benchmarks
+  caption="TEST SUITE // JUNIT 5, RUN BY GITHUB ACTIONS"
+  columns={['Suite', 'Tests', 'Covers']}
+  rows={[
+    ['ReminderTest', '16', 'Creating, updating, repeating and deleting reminders'],
+    ['PetTest', '14', 'Pet profiles and their fields'],
+    ['UserTest', '6', 'User accounts'],
+    ['PetUserAssociationTest', '4', 'Linking pets to their owners'],
+    ['LoginSystemTest', '0 (9 disabled)', 'Registration and login against a real database'],
+  ]}
+  highlight={1}
+/>
+
+<Benchmarks
+  caption="TEAMWORK // 4 SEP – 23 OCT 2024"
+  columns={['Measure', 'Value']}
+  rows={[
+    ['Duration', '7 weeks'],
+    ['Commits', '200, from five team members'],
+    ['Pull requests merged', '41'],
+    ['Screens', '7 (login, register, home, add pet, edit pet, pet info, reminders)'],
+  ]}
+/>
+
+The app shipped with every feature we planned: accounts, multiple pets per user with photos, and reminders that repeat daily, monthly or never, each linked to a pet.
+
+<Callout label="LESSON">
+The login tests passed on our laptops but failed in CI, because they read and wrote the real `pawdedia.db` file, which doesn't exist on a fresh build machine. We disabled them to keep the pipeline green. The proper fix was already in the codebase: run those tests against an in-memory DAO, the way the mock reminder DAO works. Next time I'd make that the rule from day one: tests never touch real files.
+</Callout>
+
+<Callout label="WHAT I'D CHANGE">
+Passwords are stored in the database as plain text. That's fine for a uni prototype on one laptop, but I'd hash them with a slow, salted algorithm such as bcrypt or Argon2 before letting anyone else use it.
+</Callout>
+</Section>
+
+<Section n="5.0" title="Implementation excerpts">
+**The CI pipeline.** Every push and pull request to `integration` gets a clean JDK 17 build with all tests, so a broken change shows up on the PR instead of on someone else's laptop.
+
+<CodeExcerpt file=".github/workflows/maven.yml" title="Build and test on every PR">
+```yaml
+name: Java CI with Maven
+
+on:
+  push:
+    branches: [ "integration" ]
+  pull_request:
+    branches: [ "integration" ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v3
+    - name: Set up JDK 17
+      uses: actions/setup-java@v3
+      with:
+        java-version: '17'
+        distribution: 'corretto'
+        cache: maven
+    - name: Build with Maven
+      run: mvn -B package --file pom.xml
+```
+</CodeExcerpt>
+
+**The seam that makes testing possible.** Controllers only ever see this interface, so the app can use SQLite while tests use an in-memory version.
+
+<CodeExcerpt file="src/main/java/com/devteamalpha/pawpedia/model/IReminderDAO.java" title="Reminder data access">
+```java
+public interface IReminderDAO {
+    void addReminder(Reminder reminder);
+    void updateReminder(Reminder reminder);
+    void deleteReminder(int reminderId);
+    Reminder getReminder(int reminderId);
+    List<Reminder> getAllReminders(int chosenPetId);
+}
+```
+</CodeExcerpt>
+</Section>

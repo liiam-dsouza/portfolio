@@ -7,7 +7,6 @@ import type * as s from './schema'
 export default [
   {
     name: 'LANGUAGES',
-    draft: true,
     skills: [
       { name: 'TypeScript', featured: true },
       { name: 'Python', featured: true },
@@ -17,7 +16,6 @@ export default [
   },
   {
     name: 'WEB & APPS',
-    draft: true,
     skills: [
       { name: 'React', featured: true },
       { name: 'Node.js' },
@@ -27,12 +25,10 @@ export default [
   },
   {
     name: 'AUTOMATION & AI',
-    draft: true,
     skills: [{ name: 'n8n', featured: true }, { name: 'LLM tooling' }, { name: 'Voice assistants' }],
   },
   {
     name: 'SYSTEMS & HARDWARE',
-    draft: true,
     skills: [
       { name: 'Linux', featured: true },
       { name: 'Raspberry Pi' },
