@@ -16,7 +16,7 @@ export function Workshops() {
       <PageHeader
         path="/workshops"
         title="Workshops"
-        intro="Hands-on sessions I've run, with the guides, slides and starter code to follow along."
+        intro="Hands-on sessions I've run, with the guides, resources to follow along yourself."
       />
       {workshops.length === 0 ? (
         <p className="mt-10 text-muted">// no workshops published yet.</p>

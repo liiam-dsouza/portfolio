@@ -1,7 +1,7 @@
 import type { ComponentType } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
-import type { Workshop } from '@data'
+import { neighbours, workshops, type Workshop } from '@data'
 import { Seo } from '@/components/Seo'
 import { SampleBadge, dotDate } from '@/components/Section'
 import { Badge } from '@/components/ui/badge'
@@ -11,6 +11,7 @@ import { mdxComponents } from '@/components/mdx'
 type Props = { workshop: Workshop; Body?: ComponentType<{ components?: Record<string, unknown> }> }
 
 export function WorkshopPage({ workshop: w, Body }: Props) {
+  const { prev, next } = neighbours(workshops, w.slug)
   const facts = [
     ['DATE', w.date && dotDate(w.date)],
     ['AUDIENCE', w.audience],
@@ -58,6 +59,31 @@ export function WorkshopPage({ workshop: w, Body }: Props) {
           </aside>
         )}
       </div>
+
+      {(prev || next) && (
+        <nav
+          aria-label="More workshops"
+          className="mt-16 grid max-w-3xl gap-4 border-t-2 border-border-strong pt-8 sm:grid-cols-2"
+        >
+          {prev ? (
+            <Link to={`/workshops/${prev.slug}`} className="lift border-2 border-border-strong p-4 text-sm">
+              <span className="text-xs font-bold text-muted">&lt; PREVIOUS</span>
+              <span className="mt-1 block font-bold">{prev.title}</span>
+            </Link>
+          ) : (
+            <span />
+          )}
+          {next && (
+            <Link
+              to={`/workshops/${next.slug}`}
+              className="lift border-2 border-border-strong p-4 text-right text-sm"
+            >
+              <span className="text-xs font-bold text-muted">NEXT &gt;</span>
+              <span className="mt-1 block font-bold">{next.title}</span>
+            </Link>
+          )}
+        </nav>
+      )}
     </article>
   )
 }
