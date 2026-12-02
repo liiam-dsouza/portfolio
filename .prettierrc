@@ -1,1 +1,14 @@
-{ "semi": false, "singleQuote": true, "printWidth": 110, "trailingComma": "all" }
+{
+  "semi": false,
+  "singleQuote": true,
+  "printWidth": 110,
+  "trailingComma": "all",
+  "overrides": [
+    {
+      "files": "*.md",
+      "options": {
+        "embeddedLanguageFormatting": "off"
+      }
+    }
+  ]
+}
