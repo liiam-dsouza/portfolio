@@ -167,6 +167,8 @@ export const nowSchema = z.object({
 export const colophonSchema = z.object({
   intro: z.array(z.string()),
   stack: z.array(z.object({ label: z.string(), value: z.string(), url: url.optional() })),
+  /** Hand-picked site updates, newest first. Empty hides the section. */
+  changelog: z.array(z.object({ date: isoDate, text: z.string(), url: href.optional() })),
 })
 
 /* ---------- terminal.ts / eggs.ts / boot.ts (filled out in P4/P5) ---------- */

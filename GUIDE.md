@@ -136,7 +136,7 @@ Each group holds a list of skills, and `featured: true` makes a skill a blue "co
 - **`/uses`**: groups of items, each with an optional `note` and `url`.
 - **`/now`**: entries plus `lastUpdated`. Bump the date when you edit: visitors see "N days ago", and a STALE? mark after 90 days.
 - **`/contact`**: built from `site.ts`. It shows the email (click to copy, plus a COMPOSE button), socials, the CV, and PGP (once a fingerprint is set).
-- **`/colophon`**: `data/colophon.ts`. The changelog is the last 20 git commits, generated at build.
+- **`/colophon`**: `data/colophon.ts`. The changelog is `changelog` in the same file: add an entry (`date`, `text`, optional `url`) at the top for each update you want listed.
 
 ### Site-wide settings: `data/site.ts`
 

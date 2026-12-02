@@ -47,17 +47,24 @@ export function Colophon() {
         </dl>
       </section>
 
-      {__CHANGELOG__.length > 0 && (
+      {colophon.changelog.length > 0 && (
         <section aria-labelledby="changelog-h" className="mt-16">
-          <SectionHeader id="changelog-h" n={2} name="CHANGELOG" desc="git log --oneline" />
+          <SectionHeader id="changelog-h" n={2} name="CHANGELOG" />
           <ol className="max-w-3xl space-y-2 font-mono text-sm">
-            {__CHANGELOG__.map((c) => (
-              <li key={c.hash} className="grid gap-x-4 sm:grid-cols-[5rem_6.5rem_1fr]">
-                <span className="text-accent">{c.hash}</span>
+            {colophon.changelog.map((c) => (
+              <li key={c.date + c.text} className="grid gap-x-4 sm:grid-cols-[6.5rem_1fr]">
                 <time dateTime={c.date} className="text-muted">
                   {c.date}
                 </time>
-                <span>{c.subject}</span>
+                <span>
+                  {c.url ? (
+                    <a href={c.url} className="hover:text-accent">
+                      {c.text}
+                    </a>
+                  ) : (
+                    c.text
+                  )}
+                </span>
               </li>
             ))}
           </ol>
