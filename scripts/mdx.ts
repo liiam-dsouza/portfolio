@@ -6,6 +6,7 @@
 import mdx from '@mdx-js/rollup'
 import remarkFrontmatter from 'remark-frontmatter'
 import remarkMdxFrontmatter from 'remark-mdx-frontmatter'
+import remarkGfm from 'remark-gfm'
 import rehypeShikiFromHighlighter from '@shikijs/rehype/core'
 import { createHighlighter, type BundledLanguage } from 'shiki'
 import { parse as parseYaml } from 'yaml'
@@ -22,6 +23,7 @@ const langs: BundledLanguage[] = [
   'js',
   'jsx',
   'json',
+  'jsonc',
   'py',
   'sh',
   'bash',
@@ -103,15 +105,27 @@ type HastNode = {
   properties?: Record<string, unknown>
   children?: HastNode[]
 }
+/** Repeated headings (e.g. "Practice" in every section) get -2, -3… so every id is unique and every link works. */
+export function uniqueSlugger() {
+  const seen = new Map<string, number>()
+  return (text: string) => {
+    const base = slugify(text)
+    const n = (seen.get(base) ?? 0) + 1
+    seen.set(base, n)
+    return n === 1 ? base : `${base}-${n}`
+  }
+}
+
 const textOf = (n: HastNode): string =>
   n.type === 'text' ? (n.value ?? '') : (n.children ?? []).map(textOf).join('')
 
 /** Give h2/h3 an id so the post TOC can link to them. */
 function rehypeHeadingIds() {
   return (tree: HastNode) => {
+    const slug = uniqueSlugger()
     const walk = (n: HastNode) => {
       if ((n.tagName === 'h2' || n.tagName === 'h3') && !n.properties?.id)
-        n.properties = { ...n.properties, id: slugify(textOf(n)) }
+        n.properties = { ...n.properties, id: slug(textOf(n)) }
       n.children?.forEach(walk)
     }
     walk(tree)
@@ -128,7 +142,8 @@ function parseFrontmatter(src: string) {
 /** MDX, skipping `?raw` imports (used for reading time); the plugin's own filter ignores queries. */
 export function mdxPlugin(): Plugin {
   const plugin = mdx({
-    remarkPlugins: [remarkFrontmatter, remarkMdxFrontmatter],
+    // remark-gfm: tables, strikethrough, autolinks and task lists in MDX
+    remarkPlugins: [remarkFrontmatter, remarkMdxFrontmatter, remarkGfm],
     rehypePlugins: [
       [
         rehypeShikiFromHighlighter,
@@ -139,11 +154,24 @@ export function mdxPlugin(): Plugin {
     ],
   }) as Plugin
   const transform = plugin.transform as Extract<Plugin['transform'], (...a: never[]) => unknown>
+  const pluginConfig = plugin.config as Extract<Plugin['config'], (...a: never[]) => unknown>
+  let stripDrafts = false
   return {
     ...plugin,
     enforce: 'pre',
+    config(config, env) {
+      // Production builds must not ship draft text, even in unreachable JS chunks.
+      stripDrafts =
+        env.command === 'build' && env.mode !== 'development' && process.env.VITE_SHOW_DRAFTS !== '1'
+      return pluginConfig.call(this, config, env)
+    },
     transform(code, id) {
-      return id.includes('?raw') ? null : transform.call(this, code, id)
+      if (id.includes('?raw')) return null
+      if (stripDrafts && id.endsWith('.mdx')) {
+        const fm = /^---\r?\n([\s\S]*?)\r?\n---\r?\n/.exec(code)
+        if (fm && /^draft:\s*true\s*$/m.test(fm[1]!)) code = '---\ndraft: true\n---\n' // ship nothing of a draft
+      }
+      return transform.call(this, code, id)
     },
   }
 }
@@ -172,10 +200,12 @@ export function readCollection(coll: (typeof collections)[number]): IndexEntry[]
       const src = readFileSync(join(dir, f), 'utf8')
       const fm = /^---\r?\n([\s\S]*?)\r?\n---/.exec(src)
       const body = fm ? src.slice(fm[0].length) : src
-      const prose = body.replace(/```[\s\S]*?```/g, '')
+      // Code fences and {/* MDX comments */} never render, so they add no headings or words.
+      const prose = body.replace(/```[\s\S]*?```/g, '').replace(/\{\/\*[\s\S]*?\*\/\}/g, '')
+      const slug = uniqueSlugger()
       const headings = [...prose.matchAll(/^(#{2,3})\s+(.+)$/gm)].map((m) => {
         const text = m[2]!.trim()
-        return { depth: m[1]!.length as 2 | 3, text, id: slugify(text) }
+        return { depth: m[1]!.length as 2 | 3, text: text.replace(/[*_`]/g, ''), id: slug(text) }
       })
       return {
         file: `data/${coll}/${f}`,
@@ -191,12 +221,19 @@ export function readCollection(coll: (typeof collections)[number]): IndexEntry[]
 export function contentIndex(): Plugin {
   const id = 'virtual:content-index'
   const resolved = '\0' + id
+  let stripDrafts = false
   return {
     name: 'content-index',
+    config(_config, env) {
+      stripDrafts =
+        env.command === 'build' && env.mode !== 'development' && process.env.VITE_SHOW_DRAFTS !== '1'
+    },
     resolveId: (source) => (source === id ? resolved : undefined),
     load(i) {
       if (i !== resolved) return
-      const out = Object.fromEntries(collections.map((c) => [c, readCollection(c)]))
+      // Production builds leave drafts out entirely (no titles or headings in the shipped JS).
+      const keep = (e: IndexEntry) => !(stripDrafts && e.frontmatter.draft === true)
+      const out = Object.fromEntries(collections.map((c) => [c, readCollection(c).filter(keep)]))
       for (const c of collections) for (const e of out[c]!) this.addWatchFile(resolve(dataDir, '..', e.file))
       return `export default ${JSON.stringify(out)}`
     },
