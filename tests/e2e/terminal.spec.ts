@@ -37,10 +37,10 @@ test('command palette searches content and runs commands', async ({ page, isMobi
   await page.keyboard.press('Control+k')
   const dialog = page.getByRole('dialog', { name: 'Command palette' })
   await expect(dialog).toBeVisible()
-  await page.keyboard.type('jarvis')
-  await expect(dialog.getByRole('option', { name: /JARVIS/ })).toBeVisible()
+  await page.keyboard.type('tycoon')
+  await expect(dialog.getByRole('option', { name: /Property Tycoon/ })).toBeVisible()
   await page.keyboard.press('Enter')
-  await expect(page).toHaveURL(/\/projects\/jarvis-voice-assistant$/)
+  await expect(page).toHaveURL(/\/projects\/property-tycoon-rl$/)
 
   const wasDark = await page.evaluate(() => document.documentElement.classList.contains('dark'))
   await page.keyboard.press('/')

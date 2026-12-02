@@ -71,6 +71,8 @@ export default {
     date: { description: 'print the date' },
     uname: { description: 'print system info', usage: 'uname [-a]' },
     neofetch: { description: 'system info, with style' },
+    uptime: { description: 'how long this site has been up' },
+    random: { description: 'open a random post, project or snippet' },
     git: { description: 'git log: my timeline', usage: 'git log' },
     exit: { description: 'close the terminal' },
     fortune: { description: 'a random fortune' },

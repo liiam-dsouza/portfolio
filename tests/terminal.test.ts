@@ -52,6 +52,14 @@ describe('terminal', () => {
     expect(out.at(-1)).toBe('CLOSE')
   })
 
+  it('prints uptime and opens a random entry', async () => {
+    const { out, ctx } = harness()
+    await run(ctx, 'uptime')
+    expect(out[0]).toMatch(/^up \d+d \d\d:\d\d:\d\d/)
+    await run(ctx, 'random')
+    expect(out.at(-1)).toMatch(/^NAV \/(writing|projects|garden)\//)
+  })
+
   it('tab-completes commands and paths', () => {
     const fs = buildFs()
     expect(complete(fs, [], 'neof').value).toBe('neofetch ')

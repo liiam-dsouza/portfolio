@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { terminal } from '@data'
+import { unlock } from '@/lib/achievements'
 import { copyText } from '@/lib/clipboard'
 import { useEffects } from '@/lib/prefs'
 import { cn } from '@/lib/utils'
@@ -17,6 +18,22 @@ const kindClass: Record<Line['kind'], string> = {
 }
 
 class Cancelled extends Error {}
+
+/** JetBrains Mono's web subsets lack box-drawing/block glyphs (U+2500–259F), so the browser borrows
+ *  narrower ones. Pin each to one character cell so ASCII art like the neofetch logo stays aligned. */
+const BOX = /[\u2500-\u259f]/
+const cells = (text: string) =>
+  BOX.test(text)
+    ? text.split(/([\u2500-\u259f])/).map((part, i) =>
+        i % 2 ? (
+          <span key={i} className="inline-block w-[1ch] text-center">
+            {part}
+          </span>
+        ) : (
+          part
+        ),
+      )
+    : text
 
 let nextId = 0
 const mk = (kind: Line['kind'], text: string): Line => ({ id: nextId++, kind, text })
@@ -52,6 +69,7 @@ export function Terminal({ mode, onEscape }: { mode: 'page' | 'drawer'; onEscape
   const prompt = `${terminal.prompt.split(':')[0]}:${displayPath(cwd)}$`
 
   async function execute(line: string) {
+    unlock('terminal')
     setLines((ls) => [...ls, mk('in', `${prompt} ${line}`)])
     if (trapRef.current) {
       if (trapRef.current(line)) trapRef.current = null
@@ -150,8 +168,16 @@ export function Terminal({ mode, onEscape }: { mode: 'page' | 'drawer'; onEscape
         className="min-h-0 flex-1 overflow-y-auto p-4"
       >
         {lines.map((l) => (
-          <pre key={l.id} className={cn('break-words whitespace-pre-wrap', kindClass[l.kind])}>
-            {l.text || ' '}
+          <pre
+            key={l.id}
+            // Art lines get terminal-tight leading so block glyphs touch row to row
+            className={cn(
+              'break-words whitespace-pre-wrap',
+              BOX.test(l.text) && 'leading-[1.2]',
+              kindClass[l.kind],
+            )}
+          >
+            {l.text ? cells(l.text) : ' '}
           </pre>
         ))}
         <label className="flex items-baseline gap-2">

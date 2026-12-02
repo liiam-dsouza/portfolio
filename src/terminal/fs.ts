@@ -84,7 +84,17 @@ export function buildFs(): FsDir {
         posts.map((p) => [
           `${p.slug}.md`,
           file(
-            [`# ${p.title}`, `${p.date} // ${p.readingMinutes} min read`, '', p.summary],
+            [
+              `# ${p.title}`,
+              `${p.date} // ${p.readingMinutes} min read`,
+              '',
+              p.summary,
+              ...(p.headings.length
+                ? ['', 'contents:', ...p.headings.map((h) => `${h.depth === 3 ? '    ' : '  '}- ${h.text}`)]
+                : []),
+              '',
+              `→ open writing/${p.slug}.md`,
+            ],
             `/writing/${p.slug}`,
           ),
         ]),

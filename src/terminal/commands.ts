@@ -7,6 +7,7 @@ import { found, unlock } from '@/lib/achievements'
 import { setTheme, toggleTheme, setEffects } from '@/lib/prefs'
 import { distance } from '@/lib/fuzzy'
 import { search } from '@/lib/search'
+import { uptime, yearRange } from '@/lib/dates'
 import { knownPaths } from '@/routes-list'
 import { buildFs, displayPath, lookup, resolvePath, type FsDir } from './fs'
 
@@ -110,8 +111,6 @@ function cowsay(text: string) {
     '                ||     ||',
   ]
 }
-
-const year = (iso?: string | null) => iso?.slice(0, 4) ?? 'now'
 
 export const handlers: Record<string, Handler> = {
   help: (ctx) => {
@@ -219,21 +218,21 @@ export const handlers: Record<string, Handler> = {
         : 'liamsh',
     ),
   neofetch: (ctx) => {
-    const art = [
-      '   _      _ ',
-      '  | |    (_)',
-      '  | |     _ ',
-      '  | |    | |',
-      '  | |___ | |',
-      '  |_____||_|',
-    ]
+    const art = eggs.console.banner
+    const width = Math.max(...art.map((l) => l.length)) + 3
     const facts = [
       `liam@${site.domain}`,
       '-'.repeat(site.domain.length + 5),
       ...terminal.neofetch.map((f) => `${f.label}: ${f.value}`),
     ]
+    // Phones: logo above the facts, as fastfetch does in a narrow terminal; side by side would wrap.
+    if (typeof matchMedia !== 'undefined' && matchMedia('(max-width: 639px)').matches)
+      return ctx.print([...art, '', ...facts].join('\n'))
     const rows = Math.max(art.length, facts.length)
-    ctx.print(Array.from({ length: rows }, (_, i) => `${(art[i] ?? '').padEnd(16)}${facts[i] ?? ''}`))
+    // One block, so the terminal sets the whole thing with the art's tight leading
+    ctx.print(
+      Array.from({ length: rows }, (_, i) => `${(art[i] ?? '').padEnd(width)}${facts[i] ?? ''}`).join('\n'),
+    )
   },
   git: (ctx, [sub]) => {
     if (sub !== 'log') return ctx.print(msg('gitUsage'), 'err')
@@ -241,16 +240,31 @@ export const handlers: Record<string, Handler> = {
     ctx.print(
       about.timeline.flatMap((t, i) => [
         `commit ${(t.start.replace(/-/g, '') + i).padEnd(10, '0')}`,
-        `Date:   ${year(t.start)} → ${year(t.end)}`,
+        `Date:   ${yearRange(t.start, t.end, ' → ', 'now')}`,
         '',
         `    ${t.title} @ ${t.org}`,
         '',
       ]),
     )
   },
+  uptime: (ctx) => ctx.print(`up ${uptime(site.uptimeSince)} (since ${site.uptimeSince})`),
+  random: (ctx) => {
+    const all = [
+      ...posts.map((p) => `/writing/${p.slug}`),
+      ...projects.map((p) => `/projects/${p.slug}`),
+      ...garden.map((g) => `/garden/${g.slug}`),
+    ]
+    const to = all[Math.floor(Math.random() * all.length)]
+    if (!to) return ctx.print(msg('empty'), 'muted')
+    ctx.print(msg('navigating', { route: to }), 'muted')
+    ctx.navigate(to)
+  },
   exit: (ctx) => (ctx.mode === 'drawer' ? ctx.close() : ctx.print(msg('exitPage'), 'muted')),
   fortune: (ctx) => ctx.print(terminal.fortunes[Math.floor(Math.random() * terminal.fortunes.length)]!),
-  cowsay: (ctx, args) => ctx.print(cowsay(args.join(' '))),
+  cowsay: (ctx, args) => {
+    unlock('cowsay')
+    ctx.print(cowsay(args.join(' ')))
+  },
   achievements: (ctx) => {
     const have = found()
     ctx.print(`you've found ${have.length}/${eggs.achievements.length} secrets`, 'accent')
@@ -259,6 +273,7 @@ export const handlers: Record<string, Handler> = {
         have.includes(a.id) ? `  [✓] ${a.label}` : `  [ ] ??? (hint: ${a.hint})`,
       ),
     )
+    ctx.print('full list: cd /achievements', 'muted')
   },
   base64: (ctx, args) => {
     const decode = args[0] === '-d'
@@ -307,6 +322,7 @@ export const handlers: Record<string, Handler> = {
   nano: (ctx) => ctx.print(msg('nano'), 'muted'),
   emacs: (ctx) => ctx.print(msg('emacs'), 'muted'),
   hack: async (ctx) => {
+    unlock('hack')
     for (const line of msg('hack')) {
       ctx.print(line, 'accent')
       await ctx.sleep(400)
