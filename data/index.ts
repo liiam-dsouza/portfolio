@@ -150,6 +150,18 @@ export function neighbours<T extends { slug: string }>(list: T[], slug: string) 
   return { prev: i > 0 ? list[i - 1] : undefined, next: i >= 0 ? list[i + 1] : undefined }
 }
 
+/** Up to `n` other posts sharing the most topic tags; ties keep newest first. */
+export function relatedPosts(slug: string, n = 3) {
+  const tags = posts.find((p) => p.slug === slug)?.tags ?? []
+  return posts
+    .filter((p) => p.slug !== slug)
+    .map((p) => ({ p, score: p.tags.filter((t) => tags.includes(t)).length }))
+    .filter((r) => r.score > 0)
+    .sort((a, b) => b.score - a.score) // stable: posts are already newest-first
+    .slice(0, n)
+    .map((r) => r.p)
+}
+
 export type Project = (typeof projects)[number]
 export type Post = (typeof posts)[number]
 export type GardenEntry = (typeof garden)[number]

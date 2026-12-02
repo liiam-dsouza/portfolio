@@ -43,7 +43,16 @@ export const siteSchema = z.object({
   /** null until supplied: CV buttons hide in production. */
   cv: path.nullable(),
   repo: url.optional(),
+  /** Footer and terminal `uptime` count from this date. */
+  uptimeSince: isoDate,
   nav: z.array(navItemSchema),
+  /** Footer site map: columns of links. href is a site path (/about, /rss.xml) or a full URL. */
+  footer: z.array(
+    z.object({
+      heading: z.string(),
+      links: z.array(z.object({ label: z.string(), href: z.union([path, url]) })),
+    }),
+  ),
   analytics: z.object({ provider: z.enum(['plausible', 'umami']).nullable(), domain: z.string().optional() }),
   seo: z.object({ titleTemplate: z.string(), ogImage: path.optional() }),
   theme: z.object({ default: z.enum(['system', 'light', 'dark']) }),
@@ -109,7 +118,7 @@ export const talkSchema = z.object({
   talkTitle: z.string(),
   date: isoDate,
   location: z.string().optional(),
-  role: z.enum(['Speaker', 'Panelist', 'MC', 'Host']),
+  role: z.enum(['Speaker', 'Panelist', 'Moderator', 'MC', 'Host']),
   abstract: z.string().optional(),
   image: z.object({ src: z.string(), alt: z.string(), caption: z.string().optional() }).optional(),
   slides: href.optional(),
@@ -251,12 +260,40 @@ export const projectSchema = z.object({
   draft: z.boolean().optional(),
 })
 
+/**
+ * Writing uses a fixed vocabulary so the tag filter stays short as posts are added.
+ * Add a topic here only if several posts will use it; specific words (tool names etc.)
+ * are already searchable through titles and summaries.
+ */
+export const postTopics = [
+  'ai',
+  'aerospace',
+  'career',
+  'cloud',
+  'community',
+  'hardware',
+  'security',
+  'software',
+  'study',
+  'tools',
+  'web',
+] as const
+export const postTypes = ['guide', 'deep-dive', 'reflection', 'build-log', 'case-study', 'note'] as const
+
 export const postSchema = z.object({
   title: z.string(),
   summary: z.string(),
   date: isoDate,
   updated: isoDate.optional(),
-  tags: z.array(z.string()),
+  /** What kind of post: shown as a badge and its own filter. */
+  type: z.enum(postTypes, { message: `type must be one of: ${postTypes.join(', ')}` }),
+  /** 1–3 broad topics from postTopics. */
+  tags: z
+    .array(
+      z.enum(postTopics, { message: `tags must come from: ${postTopics.join(', ')} (see data/schema.ts)` }),
+    )
+    .min(1, 'add at least one topic tag')
+    .max(3, 'use at most 3 topic tags'),
   cover: z.string().optional(),
   draft: z.boolean().optional(),
   canonicalUrl: url.optional(),

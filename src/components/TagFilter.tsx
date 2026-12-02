@@ -37,7 +37,7 @@ export function TagFilter({
           className={chip(value === o)}
           onClick={() => onChange(o)}
         >
-          {o}
+          {o.replace(/-/g, ' ')}
         </button>
       ))}
     </div>

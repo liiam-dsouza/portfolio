@@ -3,7 +3,7 @@
  * All are optional: a writeup made of plain Markdown renders fine.
  */
 import { useRef, type ComponentProps, type ReactNode } from 'react'
-import { Copy } from 'lucide-react'
+import { Copy, Link2 } from 'lucide-react'
 import { useCopy } from '@/lib/useCopy'
 import { cn } from '@/lib/utils'
 
@@ -135,7 +135,8 @@ export function Benchmarks({
 }) {
   const hl = (i: number) => (i === highlight ? 'bg-surface-accent font-bold text-accent' : '')
   return (
-    <div className="not-prose overflow-x-auto">
+    // Focusable + labelled so keyboard users can scroll wide tables on small screens (WCAG 2.1.1)
+    <div className="not-prose overflow-x-auto" tabIndex={0} role="region" aria-label={caption ?? 'Table'}>
       <table className="w-full border-2 border-border-strong font-mono text-sm">
         {caption && (
           <caption className="mb-2 text-right text-[11px] font-bold tracking-widest text-muted uppercase">
@@ -187,7 +188,7 @@ export function CodeExcerpt({
     <figure className="not-prose">
       <figcaption className="mb-2 font-mono text-xs font-bold tracking-wider uppercase">
         {title && <span>{title} // </span>}
-        <span className="text-muted normal-case">{file}</span>
+        <span className="break-all text-muted normal-case">{file}</span>
       </figcaption>
       {children}
     </figure>
@@ -204,7 +205,44 @@ export function Callout({ label, children }: { label?: string; children: ReactNo
   )
 }
 
+/** Markdown tables: scroll sideways inside the column on small screens instead of widening the page. */
+function Table(props: ComponentProps<'table'>) {
+  return (
+    // Focusable + labelled so keyboard users can scroll it (WCAG 2.1.1)
+    <div className="overflow-x-auto" tabIndex={0} role="region" aria-label="Table">
+      <table {...props} />
+    </div>
+  )
+}
+
+/** h2/h3 with a hover "#" that jumps to the section and copies its URL. Ids come from scripts/mdx.ts. */
+function heading(Tag: 'h2' | 'h3') {
+  return function Heading({ id, children, ...props }: ComponentProps<'h2'>) {
+    const { announce, copy } = useCopy('Section link')
+    if (!id) return <Tag {...props}>{children}</Tag>
+    return (
+      <Tag id={id} className="group scroll-mt-20" {...props}>
+        {children}
+        <a
+          href={`#${id}`}
+          onClick={() => void copy(`${location.origin}${location.pathname}#${id}`)}
+          className="ml-2 inline-block align-middle text-muted no-underline opacity-0 group-hover:opacity-100 hover:text-accent focus-visible:opacity-100 pointer-coarse:opacity-100"
+        >
+          <Link2 className="size-[0.7em]" aria-hidden />
+          <span className="sr-only">Copy link to this section</span>
+        </a>
+        <span aria-live="polite" className="sr-only">
+          {announce}
+        </span>
+      </Tag>
+    )
+  }
+}
+
 export const mdxComponents = {
+  h2: heading('h2'),
+  h3: heading('h3'),
+  table: Table,
   pre: Pre,
   Section,
   Diagram,

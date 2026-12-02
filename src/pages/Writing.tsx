@@ -1,19 +1,21 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Rss, Search } from 'lucide-react'
-import { posts } from '@data'
+import { posts, postTopics, postTypes } from '@data'
 import { Seo } from '@/components/Seo'
 import { Page, PageHeader } from '@/components/PageHeader'
-import { TagFilter, uniq } from '@/components/TagFilter'
+import { TagFilter } from '@/components/TagFilter'
 import { SampleBadge, dotDate } from '@/components/Section'
 
 export function Writing() {
   const [tag, setTag] = useState<string | null>(null)
+  const [type, setType] = useState<string | null>(null)
   const [q, setQ] = useState('')
   const needle = q.trim().toLowerCase()
   const shown = posts.filter(
     (p) =>
-      (!tag || p.tags.includes(tag)) &&
+      (!tag || p.tags.some((t) => t === tag)) &&
+      (!type || p.type === type) &&
       (!needle || [p.title, p.summary, ...p.tags].some((s) => s.toLowerCase().includes(needle))),
   )
   return (
@@ -42,9 +44,16 @@ export function Writing() {
                 className="w-full bg-transparent text-sm outline-none placeholder:text-muted"
               />
             </label>
+            {/* Options list only what published posts use, in the vocabulary's order (data/schema.ts) */}
             <TagFilter
-              label="tag"
-              options={uniq(posts.flatMap((p) => p.tags))}
+              label="type"
+              options={postTypes.filter((t) => posts.some((p) => p.type === t))}
+              value={type}
+              onChange={setType}
+            />
+            <TagFilter
+              label="topic"
+              options={postTopics.filter((t) => posts.some((p) => p.tags.includes(t)))}
               value={tag}
               onChange={setTag}
             />
@@ -75,6 +84,7 @@ export function Writing() {
                 <SampleBadge draft={p.draft} />
                 <p className="mt-1 font-sans text-muted">{p.summary}</p>
                 <p className="mt-2 text-xs text-muted">
+                  <span className="font-bold text-ink uppercase">{p.type.replace(/-/g, ' ')}</span> //{' '}
                   {p.readingMinutes} min read // {p.tags.map((t) => `#${t}`).join(' ')}
                 </p>
               </div>
