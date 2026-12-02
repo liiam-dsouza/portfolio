@@ -14,15 +14,15 @@ generates the files a host needs:
 
 Build settings for every host: **Node 24**, **pnpm**, build command `pnpm build`, output directory `dist`.
 
-## Cloudflare Pages (recommended)
+## Cloudflare Workers (recommended)
 
-1. Push the repo to GitHub, then go to Cloudflare dashboard → Workers & Pages → Create → Pages → Connect to Git.
-2. Framework preset **None**. Build command `pnpm build`. Output `dist`.
-3. Environment variable `NODE_VERSION=24`. pnpm is picked up from `packageManager` in package.json.
-4. Add the custom domain `liamdsouza.com` (and `www` → redirect).
+1. Push the repo to GitHub, then go to Cloudflare dashboard → Workers & Pages → Create application → connect the repo.
+2. Build command `pnpm build`. Deploy command `npx wrangler deploy` (the default).
+3. Under Advanced settings → build variables, set `NODE_VERSION=24`. pnpm is picked up from `packageManager` in package.json.
+4. Add the custom domain `liamdsouza.com` (and `www` → redirect) under the Worker's Settings → Domains & Routes.
 
-Pages serves `about.html` at `/about`, uses `404.html` for missing paths, and applies `dist/_headers`
-automatically. Nothing else to configure.
+`wrangler.jsonc` serves `dist/` as static assets: `about.html` at `/about`, `404.html` for missing
+paths, and `dist/_headers` and `dist/_redirects` applied. Nothing else to configure.
 
 ## Netlify
 
