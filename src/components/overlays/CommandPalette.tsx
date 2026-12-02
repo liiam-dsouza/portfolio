@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
 import { site, terminal } from '@data'
@@ -12,6 +12,7 @@ import {
   CommandShortcut,
 } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
+import { unlock } from '@/lib/achievements'
 import { copyText } from '@/lib/clipboard'
 import { search } from '@/lib/search'
 import { setEffects, toggleTheme } from '@/lib/prefs'
@@ -29,6 +30,9 @@ const navItems = knownPaths.map((to) => ({ to, label: to === '/' ? 'home' : to.s
 /** ⌘K palette (§8.1): plain text searches content and pages, `>` lists commands. */
 export default function CommandPalette() {
   const open = useOpen('palette')
+  useEffect(() => {
+    if (open) unlock('palette')
+  }, [open])
   const navigate = useNavigate()
   const [q, setQ] = useState('')
   const isCmd = q.startsWith('>')
@@ -63,7 +67,7 @@ export default function CommandPalette() {
       label: 'fortune',
       run: () => toast(randomFortune()),
     },
-    ...funActions(),
+    ...funActions(navigate),
   ]
 
   const results = isCmd ? [] : search(term)

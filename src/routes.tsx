@@ -21,6 +21,7 @@ import { Contact } from '@/pages/Contact'
 import { Colophon } from '@/pages/Colophon'
 import { Flag } from '@/pages/Flag'
 import { HireMe } from '@/pages/HireMe'
+import { Achievements } from '@/pages/Achievements'
 import type { pages } from '@/routes-list'
 
 const staticPages: Record<Exclude<(typeof pages)[number], 'terminal'>, ReactElement> = {
@@ -66,6 +67,7 @@ export const routes: RouteRecord[] = [
       // Hidden easter-egg pages (noindex, not in nav or sitemap)
       { path: 'flag', element: <Flag /> },
       { path: 'hire-me', element: <HireMe /> },
+      { path: 'achievements', element: <Achievements /> },
       // Prerendered so hosts can serve it as the 404 page (emitted as dist/404.html).
       { path: '404', element: <NotFound /> },
       { path: '*', element: <NotFound /> },

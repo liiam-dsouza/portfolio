@@ -8,7 +8,7 @@ import { eggs } from '@data'
 import { Toaster } from '@/components/ui/sonner'
 import { Logo } from '@/components/Logo'
 import { unlock } from '@/lib/achievements'
-import { unlockAlt, useEffects, useTheme } from '@/lib/prefs'
+import { unlockAlt, useAlt, useEffects, useTheme } from '@/lib/prefs'
 import { isOpen } from '@/lib/ui'
 
 const KONAMI = [
@@ -72,6 +72,10 @@ function MatrixRain({ onDone }: { onDone: () => void }) {
 }
 
 /** ASCII rocket: countdown, then it flies up while the page lifts off. */
+const FLIGHT_MS = 1100 // rocket's climb off screen
+const BACKDROP_FADE_MS = 400
+const LIFTOFF_MS = 900 // html.liftoff animation in globals.css
+
 function Rocket({ onDone }: { onDone: () => void }) {
   const [step, setStep] = useState(0)
   useEffect(() => {
@@ -79,20 +83,35 @@ function Rocket({ onDone }: { onDone: () => void }) {
       const t = setTimeout(() => setStep((s) => s + 1), 550)
       return () => clearTimeout(t)
     }
-    document.documentElement.classList.add('liftoff')
-    const t = setTimeout(() => {
-      document.documentElement.classList.remove('liftoff')
-      onDone()
-    }, 1200)
-    return () => clearTimeout(t)
+    // The rocket flies off with the backdrop still up; only then does the backdrop fade and
+    // the page lift off, so both stay visible.
+    const html = document.documentElement
+    const timers = [
+      setTimeout(() => html.classList.add('liftoff'), FLIGHT_MS),
+      setTimeout(onDone, FLIGHT_MS + LIFTOFF_MS),
+    ]
+    return () => {
+      timers.forEach(clearTimeout)
+      html.classList.remove('liftoff')
+    }
   }, [step, onDone])
   const flying = step >= eggs.rocket.countdown.length
   return (
     <div aria-hidden className="pointer-events-none fixed inset-0 z-[150] flex items-center justify-center">
-      <div className="flex flex-col items-center gap-3 font-mono text-accent">
+      {/* Same backdrop as the screensaver, so the rocket stands out. It fades only once the
+          rocket is off screen. */}
+      <div
+        className="absolute inset-0 bg-bg/95 transition-opacity ease-out"
+        style={{
+          opacity: flying ? 0 : 1,
+          transitionDuration: `${BACKDROP_FADE_MS}ms`,
+          transitionDelay: flying ? `${FLIGHT_MS}ms` : '0ms',
+        }}
+      />
+      <div className="relative flex flex-col items-center gap-3 font-mono text-accent">
         <pre
-          className="text-lg leading-tight font-bold transition-transform duration-[1100ms] ease-in"
-          style={{ transform: flying ? 'translateY(-120vh)' : 'none' }}
+          className="text-lg leading-tight font-bold transition-transform ease-in"
+          style={{ transform: flying ? 'translateY(-120vh)' : 'none', transitionDuration: `${FLIGHT_MS}ms` }}
         >
           {eggs.rocket.art.join('\n')}
         </pre>
@@ -150,6 +169,7 @@ function Screensaver({ onDone }: { onDone: () => void }) {
 export default function EggsLayer() {
   const effects = useEffects()
   const theme = useTheme()
+  const alt = useAlt()
   const [rain, setRain] = useState(false)
   const [rocket, setRocket] = useState(false)
   const [saver, setSaver] = useState(false)
@@ -159,6 +179,18 @@ export default function EggsLayer() {
   const endSaver = useCallback(() => setSaver(false), [])
 
   useEffect(consoleBanner, [])
+  useEffect(() => {
+    if (new Date().getHours() < 5) unlock('night-owl')
+  }, [])
+  useEffect(() => {
+    if (alt) unlock('retro')
+  }, [alt])
+  // Returning to the tab (independent of effects, unlike the blurred title)
+  useEffect(() => {
+    const onVis = () => !document.hidden && unlock('welcome-back')
+    document.addEventListener('visibilitychange', onVis)
+    return () => document.removeEventListener('visibilitychange', onVis)
+  }, [])
 
   // Blurred-tab title
   useEffect(() => {
@@ -241,6 +273,7 @@ export default function EggsLayer() {
   useEffect(() => {
     if (theme === firstTheme.current) return
     firstTheme.current = theme
+    unlock('lights')
     if (!effects) return
     const html = document.documentElement
     html.classList.add('crt')

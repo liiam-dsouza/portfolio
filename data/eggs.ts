@@ -6,12 +6,14 @@ export default {
   notFound: { heading: 'No such file or directory', hint: 'Did you mean:' },
   blurTitle: 'come back! ▮',
   console: {
+    /** Your fastfetch logo. Also used by the terminal's `neofetch`. */
     banner: [
-      ' _     _              ',
-      '| |   (_) __ _ _ __ ___',
-      "| |   | |/ _` | '_ ` _ \\",
-      '| |___| | (_| | | | | | |',
-      '|_____|_|\\__,_|_| |_| |_|',
+      '██╗     ██████╗ ',
+      '██║     ██╔══██╗',
+      '██║     ██║  ██║',
+      '██║     ██║  ██║',
+      '███████╗██████╔╝',
+      '╚══════╝╚═════╝ ',
     ],
     message: "you're curious. I like that. let's talk: hello@liamdsouza.com",
     hint: 'psst: there is a tiny CTF hidden on this site. the robots know where to start.',
@@ -33,7 +35,7 @@ export default {
       '   /\\/\\',
       '  ( vv )',
     ],
-    toast: 'Lanius would be proud. 🚀',
+    toast: 'Ad astra! 🚀',
   },
   screensaver: { idleSeconds: 60, text: 'liam@portfolio:~$ sleep 60 // press any key' },
   ctf: {
@@ -63,5 +65,18 @@ export default {
     { id: 'screensaver', label: 'AFK', hint: 'wait a minute' },
     { id: '404', label: 'Lost', hint: 'go somewhere that does not exist' },
     { id: 'hire-me', label: 'Bold move', hint: '/hire-me' },
+    { id: 'terminal', label: 'Shell access', hint: 'there is a terminal behind the backtick' },
+    { id: 'palette', label: 'Power user', hint: '⌘K' },
+    { id: 'lights', label: 'Lights out', hint: 'flip the theme' },
+    { id: 'retro', label: 'Retro', hint: 'cheat codes unlock new colours' },
+    { id: 'cowsay', label: 'Moo', hint: 'a cow has something to say' },
+    { id: 'hack', label: 'Hackerman', hint: 'hack the planet' },
+    { id: 'night-owl', label: 'Night owl', hint: 'visit after midnight' },
+    { id: 'welcome-back', label: 'Welcome back', hint: 'wander off to another tab, then return' },
+    { id: 'trophy', label: 'Trophy room', hint: 'cd /achievements' },
+    { id: 'glitch', label: 'Glitch', hint: 'hover over the photo' },
+    { id: 'fortune', label: 'Fortune seeker', hint: 'the footer has more to say' },
+    // Unlocked automatically once every other achievement is found.
+    { id: 'completionist', label: 'Completionist', hint: 'find everything else' },
   ],
 } satisfies z.input<typeof s.eggsSchema>

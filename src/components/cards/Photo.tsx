@@ -1,6 +1,7 @@
 import { Head } from 'vite-react-ssg'
 import { about } from '@data'
 import { Badge } from '@/components/ui/badge'
+import { unlock } from '@/lib/achievements'
 import { cn } from '@/lib/utils'
 import avif from '@/assets/hero-placeholder.avif'
 import webp from '@/assets/hero-placeholder.webp'
@@ -11,7 +12,7 @@ export function Photo({ className, priority }: { className?: string; priority?: 
   const photo = about.photo
   if (!photo) return null
   return (
-    <figure className="relative mx-auto w-fit lg:mr-0">
+    <figure className="glitch relative mx-auto w-fit lg:mr-0" onPointerEnter={() => unlock('glitch')}>
       {priority && (
         // LCP image on the home page: start fetching before the stylesheet is parsed.
         <Head>

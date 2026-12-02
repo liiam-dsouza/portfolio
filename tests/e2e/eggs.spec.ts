@@ -41,7 +41,7 @@ test('five logo clicks launch the rocket', async ({ page }) => {
   const logo = page.locator('[data-logo]')
   for (let i = 0; i < 5; i++) await logo.click()
   await expect(page.getByText('T-3')).toBeVisible()
-  await expect(page.getByText(/Lanius would be proud/)).toBeVisible()
+  await expect(page.getByText(/Ad astra/)).toBeVisible()
 })
 
 test('mini-CTF: secrets → base64 → /flag', async ({ page }) => {
@@ -89,6 +89,32 @@ test('eggs stay quiet with effects off', async ({ page }) => {
   await page.getByRole('button', { name: /EFFECTS: ON/ }).click()
   const logo = page.locator('[data-logo]')
   for (let i = 0; i < 5; i++) await logo.click()
-  await expect(page.getByText(/Lanius would be proud/)).toBeVisible() // toast still announces it
+  await expect(page.getByText(/Ad astra/)).toBeVisible() // toast still announces it
   await expect(page.getByText('T-3')).toHaveCount(0) // but no animation
+})
+
+test('achievements page tracks progress live', async ({ page }) => {
+  await ready(page, '/achievements')
+  const unlocked = page.getByText('[✓] UNLOCKED')
+  await expect(unlocked.first()).toBeVisible() // Trophy room, for visiting
+  const before = await unlocked.count() // Night owl may also be in, depending on the hour
+  await page.keyboard.press('Control+k')
+  await expect(page.getByRole('dialog', { name: 'Command palette' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(unlocked).toHaveCount(before + 1) // Power user
+  await expect(page.getByRole('progressbar', { name: 'Achievements found' })).toHaveAttribute(
+    'aria-valuenow',
+    String(before + 1),
+  )
+})
+
+test('footer uptime ticks, fortune rerolls, photo glitch counts', async ({ page }) => {
+  await ready(page, '/about')
+  const footer = page.getByRole('contentinfo')
+  await expect(footer).toContainText(/UP \d+d \d\d:\d\d:\d\d/)
+  const fortune = footer.getByRole('button', { name: /\$ fortune/ })
+  await fortune.click()
+  await expect(page.getByText(/ACHIEVEMENT ✓ Fortune seeker/)).toBeVisible()
+  await page.locator('figure.glitch').hover()
+  await expect(page.getByText(/ACHIEVEMENT ✓ Glitch/)).toBeVisible()
 })
