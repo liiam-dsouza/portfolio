@@ -3,10 +3,14 @@ import { expect, test } from '@playwright/test'
 import { knownPaths } from '../../src/routes-list'
 
 const detail = [
-  '/projects/jarvis-voice-assistant',
+  '/projects/property-tycoon-rl',
+  '/projects/pawpedia',
+  '/projects/visual-studio-code-configuration',
+  '/writing/year-in-review',
   '/writing/sample-post-1',
   '/garden/sample-debounce',
-  '/workshops/sample-intro-workshop',
+  '/workshops/docker-n8n',
+  '/workshops/pokedex-agent',
   '/does-not-exist',
   '/flag',
 ]
