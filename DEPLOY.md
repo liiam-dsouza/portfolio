@@ -3,13 +3,14 @@
 `pnpm build` writes a plain static site to `dist/`. Any static host works. The build step also
 generates the files a host needs:
 
-| File                                                                                                | What it's for                                                                                      |
-| --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| `dist/*.html`                                                                                       | One prerendered page per route (`/about` → `about.html`)                                           |
-| `dist/404.html`                                                                                     | Served for unknown paths (terminal-styled 404)                                                     |
-| `dist/_headers`                                                                                     | Security headers + a CSP whose `script-src` hashes every inline script (Cloudflare Pages, Netlify) |
-| `dist/rss.xml`, `garden.xml`, `sitemap.xml`, `robots.txt`, `humans.txt`, `.well-known/security.txt` | Feeds, SEO, CTF clues                                                                              |
-| `dist/og/**.png`                                                                                    | Per-page social preview images                                                                     |
+| File                                                                                                | What it's for                                                                                                          |
+| --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `dist/*.html`                                                                                       | One prerendered page per route (`/about` → `about.html`)                                                               |
+| `dist/404.html`                                                                                     | Served for unknown paths (terminal-styled 404)                                                                         |
+| `dist/_headers`                                                                                     | Security headers + a CSP whose `script-src` hashes every inline script (Cloudflare Pages, Netlify)                     |
+| `dist/_redirects`                                                                                   | 301 redirects from the old site's URLs (`/posts/...`, `/resources/...`) to their new pages (Cloudflare Pages, Netlify) |
+| `dist/rss.xml`, `garden.xml`, `sitemap.xml`, `robots.txt`, `humans.txt`, `.well-known/security.txt` | Feeds, SEO, CTF clues                                                                                                  |
+| `dist/og/**.png`                                                                                    | Per-page social preview images                                                                                         |
 
 Build settings for every host: **Node 24**, **pnpm**, build command `pnpm build`, output directory `dist`.
 
